@@ -3,6 +3,11 @@ name: Build and push container image
 description: |
   Build and push container image.
 
+inputs:
+  tags:
+    description: Additional tag rules for docker/metadata-action.
+    required: false
+
 runs:
   using: composite
   steps:
@@ -22,8 +27,8 @@ runs:
         flavor: |
           latest=false
         tags: |
-          type=ref,event=tag
-          type=raw,value=latest,enable=${{ !contains(github.ref_name, '-') }}
+          ${{ inputs.tags }}
+          type=sha,format=long,prefix=
     - name: Build and push container image
       uses: docker/build-push-action@v6
       with:
