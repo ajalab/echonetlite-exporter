@@ -29,20 +29,19 @@ runs:
     - name: Build
       id: build
       run: |
-        module_path="$(go list -m)"
-        bin_dir="$(go env GOPATH)/bin"
-        if [[ "$(go env GOOS)" = windows ]]; then
-          target="$(basename $(pwd)).exe"
-        else
-          target="$(basename $(pwd))"
+        target="echonetlite-exporter$(go env GOEXE)"
+        go build -trimpath -buildvcs=true -o "$target" .
+
+        build_info=$(go version -m -json "$target")
+        version=$(jq -r '.Main.Version' <<< "$build_info")
+        revision=$(jq -r '.Settings[] | select(.Key == "vcs.revision") | .Value' <<< "$build_info")
+        if [[ "$version" != "$GITHUB_REF_NAME" || "$revision" != "$GITHUB_SHA" ]]; then
+          printf 'Expected version %s at %s, got %s at %s\n' \
+            "$GITHUB_REF_NAME" "$GITHUB_SHA" "$version" "$revision" >&2
+          exit 1
         fi
 
-        go install -trimpath "$module_path@${{ github.ref_name }}"
-
-        bin=$(find "$bin_dir" -type f -executable -name "$target")
-        mv "$bin" "./$target"
-
-        echo target="$target" >> "$GITHUB_OUTPUT"
+        printf 'target=%s\n' "$target" >> "$GITHUB_OUTPUT"
       shell: bash
     - name: Save cache
       uses: actions/cache/save@v4
