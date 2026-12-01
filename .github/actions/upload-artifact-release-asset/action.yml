@@ -30,9 +30,12 @@ runs:
     - name: Package asset (tar.gz)
       if: inputs.format == 'tar.gz'
       run: |
-          mkdir $INPUT_NAME
-          mv $INPUT_PATH "$INPUT_NAME"
-          tar zcf "$ASSET_FILE" "$INPUT_NAME"
+          source_date_epoch=$(git show -s --format=%ct HEAD)
+          mkdir -- "$INPUT_NAME"
+          mv -- $INPUT_PATH "$INPUT_NAME"
+          LC_ALL=C tar --format=gnu --sort=name --mtime="@$source_date_epoch" \
+            --owner=0 --group=0 --numeric-owner --mode='a=rX,u+w' \
+            -cf - -- "$INPUT_NAME" | gzip -n > "$ASSET_FILE"
       shell: bash
     - name: Package asset (zip)
       if: inputs.format == 'zip'
