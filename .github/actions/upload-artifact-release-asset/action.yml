@@ -13,6 +13,9 @@ inputs:
   format:
     description: asset compression format (zip, tar.gz)
     required: true
+  artifact-name:
+    description: Override the Actions artifact name without renaming the archive
+    required: false
 
 runs:
   using: composite
@@ -47,5 +50,7 @@ runs:
     - name: Upload asset as artifact
       uses: actions/upload-artifact@v4
       with:
-        name: ${{ env.ASSET_FILE }}
+        name: ${{ inputs.artifact-name || env.ASSET_FILE }}
         path: ${{ env.ASSET_FILE }}
+        if-no-files-found: error
+        overwrite: ${{ inputs.artifact-name != '' }}

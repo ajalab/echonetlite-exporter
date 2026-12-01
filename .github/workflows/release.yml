@@ -4,6 +4,13 @@ on:
   release:
     types:
       - published
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_VERSION: ${{ github.event_name == 'release' && github.ref_name || 'v0.0.0-repro-check' }}
 
 jobs:
   build-release-assets:
@@ -17,13 +24,23 @@ jobs:
           - arm64
         format:
           - tar.gz
+        attempt: ${{ fromJSON(github.event_name == 'release' && '[1]' || '[1, 2]') }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event_name != 'release' && github.sha || '' }}
+          persist-credentials: false
+      - name: Create local test tag
+        if: github.event_name != 'release'
+        run: git tag "$RELEASE_VERSION"
       - name: Build Go
         id: build
         uses: $/.github/actions/build-go/
+        with:
+          version: ${{ env.RELEASE_VERSION }}
+          cache: ${{ github.event_name == 'release' }}
         env:
           GOOS: ${{ matrix.os }}
           GOARCH: ${{ matrix.arch }}
@@ -34,10 +51,48 @@ jobs:
           path: >
             ${{ steps.build.outputs.target }}
             LICENSE
-          name: echonetlite-exporter-${{ github.ref_name }}.${{ matrix.os }}-${{ matrix.arch }}
+          name: echonetlite-exporter-${{ env.RELEASE_VERSION }}.${{ matrix.os }}-${{ matrix.arch }}
           format: ${{ matrix.format }}
+          artifact-name: ${{ github.event_name != 'release' && format('repro-{0}-{1}-{2}', matrix.attempt, matrix.os, matrix.arch) || '' }}
+
+  compare-release-assets:
+    if: github.event_name != 'release'
+    needs: build-release-assets
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download first build
+        uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: repro-1-*
+          path: first
+          merge-multiple: true
+      - name: Download second build
+        uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: repro-2-*
+          path: second
+          merge-multiple: true
+      - name: Verify reproducibility
+        shell: bash
+        run: |
+          shopt -s failglob
+          printf '| Archive | Archive SHA-256 | Binary SHA-256 |\n| --- | --- | --- |\n' >> "$GITHUB_STEP_SUMMARY"
+          for first in first/*.tar.gz; do
+            archive=${first##*/}
+            second="second/$archive"
+            member="${archive%.tar.gz}/echonetlite-exporter"
+            tar -xOzf "$first" "$member" > first/binary
+            tar -xOzf "$second" "$member" > second/binary
+            sha256sum "$first" "$second" first/binary second/binary
+            cmp first/binary second/binary
+            cmp "$first" "$second"
+            archive_hash=$(sha256sum "$first" | cut -d ' ' -f1)
+            binary_hash=$(sha256sum first/binary | cut -d ' ' -f1)
+            printf '| %s | %s | %s |\n' "$archive" "$archive_hash" "$binary_hash" >> "$GITHUB_STEP_SUMMARY"
+          done
 
   upload-release-assets:
+    if: github.event_name == 'release'
     needs: build-release-assets
     runs-on: ubuntu-latest
     permissions:

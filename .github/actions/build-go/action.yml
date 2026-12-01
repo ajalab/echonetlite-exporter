@@ -3,6 +3,15 @@ name: Build Go project
 description: |
   Build Go project.
 
+inputs:
+  version:
+    description: Expected module version, defaults to the workflow ref name
+    required: false
+  cache:
+    description: Whether to use the shared Go cache
+    default: 'true'
+    required: false
+
 outputs:
   target:
     description: name of the built file
@@ -19,6 +28,7 @@ runs:
     - name: Restore cache
       uses: actions/cache/restore@v4
       id: go-cache
+      if: inputs.cache == 'true'
       with:
         path: |
           ~/.cache/go-build
@@ -28,6 +38,8 @@ runs:
           go-
     - name: Build
       id: build
+      env:
+        EXPECTED_VERSION: ${{ inputs.version || github.ref_name }}
       run: |
         target="echonetlite-exporter$(go env GOEXE)"
         go build -trimpath -buildvcs=true -o "$target" .
@@ -35,9 +47,9 @@ runs:
         build_info=$(go version -m -json "$target")
         version=$(jq -r '.Main.Version' <<< "$build_info")
         revision=$(jq -r '.Settings[] | select(.Key == "vcs.revision") | .Value' <<< "$build_info")
-        if [[ "$version" != "$GITHUB_REF_NAME" || "$revision" != "$GITHUB_SHA" ]]; then
+        if [[ "$version" != "$EXPECTED_VERSION" || "$revision" != "$GITHUB_SHA" ]]; then
           printf 'Expected version %s at %s, got %s at %s\n' \
-            "$GITHUB_REF_NAME" "$GITHUB_SHA" "$version" "$revision" >&2
+            "$EXPECTED_VERSION" "$GITHUB_SHA" "$version" "$revision" >&2
           exit 1
         fi
 
@@ -45,7 +57,7 @@ runs:
       shell: bash
     - name: Save cache
       uses: actions/cache/save@v4
-      if: github.ref_name == 'main' && steps.go-cache.outputs.cache-hit != 'true'
+      if: inputs.cache == 'true' && github.ref_name == 'main' && steps.go-cache.outputs.cache-hit != 'true'
       with:
         path: |
           ~/.cache/go-build
