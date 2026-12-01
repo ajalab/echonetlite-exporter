@@ -3,11 +3,10 @@ name: Push to branch `main`
 on:
   push:
     branches: [main]
-  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+  queue: max
 
 jobs:
   test-go:
@@ -27,5 +26,15 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
+      - name: Set the main tag for the branch tip
+        id: main-tip
+        shell: bash
+        run: |
+          main_ref=$(git ls-remote --exit-code origin refs/heads/main)
+          if [[ "$main_ref" == "$GITHUB_SHA"$'\t'refs/heads/main ]]; then
+            echo 'tag=main' >> "$GITHUB_OUTPUT"
+          fi
       - name: Build and push container image
         uses: $/.github/actions/build-push-image/
+        with:
+          tags: ${{ steps.main-tip.outputs.tag }}

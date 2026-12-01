@@ -6,8 +6,8 @@ on:
       - 'v*'
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+  group: ${{ github.workflow }}
+  queue: max
 
 jobs:
   build-push-image:
@@ -18,5 +18,23 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
+      - name: Set latest for the highest stable version
+        id: latest-stable
+        shell: bash
+        run: |
+          stable_ref_pattern='^refs/tags/v(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)$'
+          if [[ ! "$GITHUB_REF" =~ $stable_ref_pattern ]]; then
+            exit 0
+          fi
+
+          latest_ref=$(git ls-remote --tags --refs --sort=-version:refname origin 'refs/tags/v*' |
+            awk -v pattern="$stable_ref_pattern" '$2 ~ pattern && !latest { latest = $2 } END { print latest }')
+          if [[ "$GITHUB_REF" == "$latest_ref" ]]; then
+            echo 'tag=latest' >> "$GITHUB_OUTPUT"
+          fi
       - name: Build and push
         uses: $/.github/actions/build-push-image/
+        with:
+          tags: |
+            type=ref,event=tag
+            ${{ steps.latest-stable.outputs.tag }}
