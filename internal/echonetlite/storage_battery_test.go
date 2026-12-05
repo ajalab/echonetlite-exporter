@@ -10,13 +10,14 @@ func TestStorageBatteryGet(t *testing.T) {
 	eoj := EOJ{0x02, 0x7D, 0x01}
 	protocol := propertyExchange{[]uint8{0x82, 0x9F}, 0x72, []Property{
 		testProperty(0x82, 0, 0, 'H', 0),
-		testProperty(0x9F, 27, 0x25, 0x24, 0x05, 0x24, 0x64, 0x64, 0x00, 0x00, 0x15, 0x14, 0x34, 0x24, 0x00, 0x00, 0x00, 0x12),
+		testProperty(0x9F, 28, 0x25, 0x24, 0x45, 0x24, 0x64, 0x64, 0x00, 0x00, 0x15, 0x14, 0x34, 0x24, 0x00, 0x00, 0x00, 0x12),
 	}}
-	status := propertyExchange{[]uint8{0x80, 0x88, 0xCF, 0xDA, 0xE4}, 0x72, []Property{
+	status := propertyExchange{[]uint8{0x80, 0x88, 0xDA, 0xCF, 0xE2, 0xE4}, esvGetSNA, []Property{
 		testProperty(0x80, 0x30),
 		testProperty(0x88, 0x42),
-		testProperty(0xCF, 0x41),
 		testProperty(0xDA, 0x46),
+		testProperty(0xCF, 0x41),
+		testProperty(0xE2),
 		testProperty(0xE4, 85),
 	}}
 	energyEPCs := []uint8{0xA4, 0xA5, 0xA8, 0xA9, 0xAA, 0xAB, 0xDB}
@@ -96,6 +97,16 @@ func TestStorageBatteryGet(t *testing.T) {
 		props := slices.Clone(response)
 		props[len(props)-1].EDT = nil
 		conn := newPropertyTestConnection(t, eoj, protocol, status, propertyExchange{energyEPCs, 0x52, props})
+		if got, err := NewStorageBatteryClient(conn).Get(t.Context(), "127.0.0.1", eoj); got != nil || err == nil {
+			t.Fatalf("Get = (%+v, %v), want an error and no reading", got, err)
+		}
+	})
+
+	t.Run("no remaining capacity value", func(t *testing.T) {
+		missingCapacity := status
+		missingCapacity.reply = slices.Clone(status.reply)
+		missingCapacity.reply[len(missingCapacity.reply)-1].EDT = nil
+		conn := newPropertyTestConnection(t, eoj, protocol, missingCapacity)
 		if got, err := NewStorageBatteryClient(conn).Get(t.Context(), "127.0.0.1", eoj); got != nil || err == nil {
 			t.Fatalf("Get = (%+v, %v), want an error and no reading", got, err)
 		}

@@ -26,6 +26,8 @@ func (r propertyReader) required(ctx context.Context, epcs ...uint8) (map[uint8]
 	return r.group(ctx, epcs, nil)
 }
 
+// group enforces the caller's required EPCs. The Get property map can select
+// additional EPCs whose values may be absent in a Get_SNA response.
 func (r propertyReader) group(ctx context.Context, required, optional []uint8) (map[uint8][]byte, error) {
 	values, err := r.get(ctx, slices.Concat(required, optional))
 	if err != nil {

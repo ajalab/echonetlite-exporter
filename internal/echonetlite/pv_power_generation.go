@@ -64,14 +64,13 @@ func (p *PVPowerGenerationClient) Get(ctx context.Context, host string, eoj EOJ)
 	}
 	// PV AIF §3.2.1 groups status with the two generation EPCs read above.
 	var status []uint8
-	requiredIndividual := supportedEPCs(supported, 0xA0, 0xA1, 0xB4, 0xC3)
-	optionalIndividual := supportedEPCs(supported, 0xE3, 0xE5, 0xE6, 0xE7, 0xE9)
+	// Output control settings depend on device capabilities.
+	optionalIndividual := supportedEPCs(supported, 0xA0, 0xA1, 0xB4, 0xC3, 0xE3, 0xE5, 0xE6, 0xE7, 0xE9)
 	if release >= 'R' {
 		status = append(status, EPCFaultDescription)
 	}
 	if release >= 'K' {
 		status = append(status, 0xD0, 0xD1)
-		requiredIndividual = append(requiredIndividual, 0xE8)
 	} else {
 		optionalIndividual = append(optionalIndividual, supportedEPCs(supported, 0xD0, 0xD1, 0xE8)...)
 	}
@@ -80,8 +79,8 @@ func (p *PVPowerGenerationClient) Get(ctx context.Context, host string, eoj EOJ)
 	if err != nil {
 		return nil, err
 	}
-	for _, epc := range requiredIndividual {
-		additional, err := read.required(ctx, epc)
+	if release >= 'K' {
+		additional, err := read.required(ctx, 0xE8)
 		if err != nil {
 			return nil, err
 		}
