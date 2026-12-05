@@ -25,29 +25,42 @@ func TestPVPowerGenerationGet(t *testing.T) {
 	}
 
 	want.FaultDescription = new(uint16(0xA409)) // User-defined fault code.
-	t.Run("success", func(t *testing.T) {
-		conn := newPropertyTestConnection(t, eoj, propertyExchange{epcs, 0x72, response},
-			propertyExchange{[]uint8{0x82, 0x9F}, 0x72, []Property{
-				testProperty(0x82, 0, 0, 'R', 3),
-				testProperty(0x9F, 13, 0x80, 0x82, 0x88, 0x89, 0x9F, 0xA0, 0xC3, 0xD0, 0xD1, 0xE0, 0xE1, 0xE3, 0xE8),
-			}},
-			propertyExchange{[]uint8{0x80, 0x88, 0x89, 0xD0, 0xD1}, 0x72, []Property{
-				testProperty(0x80, 0x30),
-				testProperty(0x88, 0x42),
-				testProperty(0x89, 0xA4, 0x09),
-				testProperty(0xD0, 3),
-				testProperty(0xD1, 0x45),
-			}},
-			propertyExchange{[]uint8{0xA0}, 0x72, []Property{testProperty(0xA0, 80)}},
-			propertyExchange{[]uint8{0xC3}, 0x72, []Property{testProperty(0xC3, 0x03, 0xE8)}},
-			propertyExchange{[]uint8{0xE8}, 0x72, []Property{testProperty(0xE8, 0xFF, 0xFF)}},
-			propertyExchange{[]uint8{0xE3}, 0x72, []Property{testProperty(0xE3, 0, 0, 0, 45)}},
-		)
-		got, err := NewPVPowerGenerationClient(conn).Get(t.Context(), "127.0.0.1", eoj)
-		if err != nil || got == nil || !reflect.DeepEqual(got, &want) {
-			t.Fatalf("Get = (%+v, %v), want %+v", got, err, want)
-		}
-	})
+	for _, tc := range []struct {
+		name string
+		esv  uint8
+		edt  []byte
+	}{
+		{"success", esvGetRes, []byte{80}},
+		{"advertised output power control has no value", esvGetSNA, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			conn := newPropertyTestConnection(t, eoj, propertyExchange{epcs, 0x72, response},
+				propertyExchange{[]uint8{0x82, 0x9F}, 0x72, []Property{
+					testProperty(0x82, 0, 0, 'R', 3),
+					testProperty(0x9F, 13, 0x80, 0x82, 0x88, 0x89, 0x9F, 0xA0, 0xC3, 0xD0, 0xD1, 0xE0, 0xE1, 0xE3, 0xE8),
+				}},
+				propertyExchange{[]uint8{0x80, 0x88, 0x89, 0xD0, 0xD1}, 0x72, []Property{
+					testProperty(0x80, 0x30),
+					testProperty(0x88, 0x42),
+					testProperty(0x89, 0xA4, 0x09),
+					testProperty(0xD0, 3),
+					testProperty(0xD1, 0x45),
+				}},
+				propertyExchange{[]uint8{0xE8}, 0x72, []Property{testProperty(0xE8, 0xFF, 0xFF)}},
+				propertyExchange{[]uint8{0xA0}, tc.esv, []Property{testProperty(0xA0, tc.edt...)}},
+				propertyExchange{[]uint8{0xC3}, 0x72, []Property{testProperty(0xC3, 0x03, 0xE8)}},
+				propertyExchange{[]uint8{0xE3}, 0x72, []Property{testProperty(0xE3, 0, 0, 0, 45)}},
+			)
+			expected := want
+			if len(tc.edt) == 0 {
+				expected.OutputPowerControl1 = nil
+			}
+			got, err := NewPVPowerGenerationClient(conn).Get(t.Context(), "127.0.0.1", eoj)
+			if err != nil || !reflect.DeepEqual(got, &expected) {
+				t.Fatalf("Get = (%+v, %v), want %+v", got, err, expected)
+			}
+		})
+	}
 
 	for _, tc := range []struct {
 		name     string

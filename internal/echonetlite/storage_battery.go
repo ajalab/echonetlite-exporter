@@ -42,7 +42,8 @@ func (s *StorageBatteryClient) Get(ctx context.Context, host string, eoj EOJ) (*
 	release := version[2]
 
 	// Storage battery AIF §3.2.1, property group 1: status and remaining capacity.
-	status := append([]uint8{0xDA}, supportedEPCs(supported, 0xE2, 0xE3, 0xE4)...)
+	status := []uint8{0xDA}
+	remainingCapacity := supportedEPCs(supported, 0xE2, 0xE3, 0xE4)
 	if release >= 'D' {
 		status = append(status, 0xCF)
 	}
@@ -55,9 +56,13 @@ func (s *StorageBatteryClient) Get(ctx context.Context, host string, eoj EOJ) (*
 	if release < 'D' {
 		individual = append(individual, supportedEPCs(supported, 0xCF)...)
 	}
-	monitoringValues, err := read.required(ctx, statusRequired...)
+	monitoringValues, err := read.group(ctx, statusRequired, remainingCapacity)
 	if err != nil {
 		return nil, err
+	}
+	// Appendix §3.3.17 requires at least one of the three remaining capacity properties.
+	if len(monitoringValues[0xE2]) == 0 && len(monitoringValues[0xE3]) == 0 && len(monitoringValues[0xE4]) == 0 {
+		return nil, fmt.Errorf("missing remaining capacity reading (EPC 0xE2, 0xE3, or 0xE4 required)")
 	}
 
 	// Storage battery AIF §3.2.1, property group 2: AC energy and interconnection.
@@ -327,9 +332,6 @@ func (s *StorageBatteryClient) Get(ctx context.Context, host string, eoj EOJ) (*
 			}
 			reading.InstantaneousChargingAndDischargingElectricPower = &value
 		}
-	}
-	if reading.RemainingCapacity1 == nil && reading.RemainingCapacity2 == nil && reading.RemainingCapacity3 == nil {
-		return nil, fmt.Errorf("Get property map lacks a remaining capacity property (EPC 0xE2, 0xE3, or 0xE4)")
 	}
 	return reading, nil
 }

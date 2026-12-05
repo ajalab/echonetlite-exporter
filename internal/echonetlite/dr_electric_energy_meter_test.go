@@ -74,6 +74,22 @@ func TestDRElectricEnergyMeterGet(t *testing.T) {
 				{[]uint8{0xD4}, 0x72, []Property{unit}},
 				{[]uint8{0xE0, 0xE2}, 0x52, []Property{input, testProperty(0xE2)}},
 			},
+			want: &DRElectricEnergyMeter{
+				SuperClass:                            SuperClass{OperationStatus: new(uint8(0x30)), FaultStatus: new(uint8(0x42))},
+				TimeSynchronizationStatus:             new(uint8(0xFF)),
+				CumulativeAmountsOfElectricEnergyUnit: 0.1,
+				ACInputCumulativeElectricEnergy:       new(uint32(100)),
+			},
+		},
+		{
+			name:     "both advertised directions have no value",
+			readable: []byte{0x9F, 0xD4, 0xE0, 0xE2, 0xE9},
+			exchanges: []propertyExchange{
+				{[]uint8{0xD4}, 0x72, []Property{unit}},
+				{[]uint8{0xE0, 0xE2, 0xE9}, 0x52, []Property{
+					testProperty(0xE0), testProperty(0xE2), testProperty(0xE9, 0, 0, 0, 100),
+				}},
+			},
 		},
 		{
 			name:     "invalid unit",
