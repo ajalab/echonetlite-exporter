@@ -1,7 +1,10 @@
 package echonetlite
 
 import (
+	"bytes"
+	"log/slog"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -60,7 +63,7 @@ func TestPowerDistributionBoardMeteringGetOptionalLists(t *testing.T) {
 	}
 }
 
-func TestPowerDistributionBoardMeteringGetRejectsInvalidLists(t *testing.T) {
+func TestPowerDistributionBoardMeteringGetSkipsInvalidSimplexEnergy(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		edt  []byte
@@ -78,9 +81,19 @@ func TestPowerDistributionBoardMeteringGetRejectsInvalidLists(t *testing.T) {
 				propertyExchange{[]uint8{0x9F}, 0x72, []Property{testProperty(0x9F, 3, 0x9F, 0xB3, 0xC2)}},
 				propertyExchange{[]uint8{0xC2}, 0x72, []Property{testProperty(0xC2, 0x00)}},
 				propertyExchange{[]uint8{0xB3}, 0x72, []Property{testProperty(0xB3, tc.edt...)}},
+				propertyExchange{[]uint8{0x80, 0x88, 0xC0, 0xC1}, 0x72, []Property{
+					testProperty(0x80, 0x30), testProperty(0x88, 0x42),
+					testProperty(0xC0, 0, 0, 0, 1), testProperty(0xC1, 0, 0, 0, 2),
+				}},
 			)
-			if got, err := NewPowerDistributionBoardMeteringClient(conn).Get(t.Context(), "127.0.0.1", eoj); got != nil || err == nil {
-				t.Fatalf("Get = (%+v, %v), want an error and no reading", got, err)
+			want := &PowerDistributionBoardMetering{
+				SuperClass:                               SuperClass{OperationStatus: new(uint8(0x30)), FaultStatus: new(uint8(0x42))},
+				UnitForCumulativeElectricEnergy:          1,
+				NormalDirectionCumulativeElectricEnergy:  new(uint32(1)),
+				ReverseDirectionCumulativeElectricEnergy: new(uint32(2)),
+			}
+			if got, err := NewPowerDistributionBoardMeteringClient(conn).Get(t.Context(), "127.0.0.1", eoj); err != nil || !reflect.DeepEqual(got, want) {
+				t.Fatalf("Get = (%+v, %v), want %+v", got, err, want)
 			}
 		})
 	}
@@ -133,6 +146,42 @@ func TestPowerDistributionBoardMeteringGetCompoundMeasurements(t *testing.T) {
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("Get = %+v, want %+v", got, want)
+	}
+}
+
+func TestPowerDistributionBoardMeteringGetSkipsInvalidDuplexEnergy(t *testing.T) {
+	var logs bytes.Buffer
+	logger := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(logger) })
+
+	eoj := EOJ{0x02, 0x87, 0x01}
+	conn := newPropertyTestConnection(t, eoj,
+		propertyExchange{[]uint8{0x9F}, 0x72, []Property{testProperty(0x9F, 4, 0x9F, 0xBA, 0xBC, 0xC2)}},
+		propertyExchange{[]uint8{0xC2}, 0x72, []Property{testProperty(0xC2, 0x01)}},
+		propertyExchange{[]uint8{0x80, 0x88, 0xC0, 0xC1}, 0x72, []Property{
+			testProperty(0x80, 0x30), testProperty(0x88, 0x42),
+			testProperty(0xC0, 0, 0, 0, 5), testProperty(0xC1, 0, 0, 0, 1),
+		}},
+		propertyExchange{[]uint8{0xBA}, 0x72, []Property{testProperty(0xBA, 3)}},
+		propertyExchange{[]uint8{0xBC}, 0x72, []Property{testProperty(0xBC, 3, 1, 0, 15, 0x7F, 0xFE)}},
+	)
+	want := &PowerDistributionBoardMetering{
+		SuperClass:                               SuperClass{OperationStatus: new(uint8(0x30)), FaultStatus: new(uint8(0x42))},
+		UnitForCumulativeElectricEnergy:          0.1,
+		NormalDirectionCumulativeElectricEnergy:  new(uint32(5)),
+		ReverseDirectionCumulativeElectricEnergy: new(uint32(1)),
+		InstantaneousCurrentListDuplex: &InstantaneousCurrentList{
+			StartChannel: 3, InstantaneousCurrent: []CurrentPhases{{RPhase: new(int16(15))}},
+		},
+	}
+	got, err := NewPowerDistributionBoardMeteringClient(conn).Get(t.Context(), "127.0.0.1", eoj)
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Fatalf("Get = (%+v, %v), want %+v", got, err, want)
+	}
+	if got := logs.String(); !strings.Contains(got, "level=WARN") || !strings.Contains(got, "epc=0xBA") ||
+		!strings.Contains(got, `err="missing channel range"`) {
+		t.Errorf("logs = %q, want a warning for EPC 0xBA with its decode error", got)
 	}
 }
 

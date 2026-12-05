@@ -1,6 +1,7 @@
 package echonetlite
 
 import (
+	"reflect"
 	"testing"
 )
 
@@ -62,7 +63,7 @@ func TestHybridWaterHeaterGetRejectsInvalidRequiredProperties(t *testing.T) {
 	}
 }
 
-func TestHybridWaterHeaterGetRejectsInvalidOptionalProperties(t *testing.T) {
+func TestHybridWaterHeaterGetSkipsInvalidOptionalProperties(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		epc  uint8
@@ -86,9 +87,14 @@ func TestHybridWaterHeaterGetRejectsInvalidOptionalProperties(t *testing.T) {
 			if tc.epc != 0xB2 {
 				exchanges = append(exchanges, propertyExchange{[]uint8{tc.epc}, 0x72, []Property{testProperty(tc.epc, tc.edt...)}})
 			}
+			exchanges = append(exchanges, propertyExchange{[]uint8{0x80, 0x88}, 0x72, []Property{testProperty(0x80, 0x30), testProperty(0x88, 0x42)}})
+			want := &HybridWaterHeater{
+				SuperClass:                         SuperClass{OperationStatus: new(uint8(0x30)), FaultStatus: new(uint8(0x42))},
+				LinkageModeForSolarPowerGeneration: 0x42,
+			}
 			conn := newPropertyTestConnection(t, eoj, exchanges...)
-			if got, err := NewHybridWaterHeaterClient(conn).Get(t.Context(), "127.0.0.1", eoj); got != nil || err == nil {
-				t.Fatalf("Get = (%+v, %v), want an error and no reading", got, err)
+			if got, err := NewHybridWaterHeaterClient(conn).Get(t.Context(), "127.0.0.1", eoj); err != nil || !reflect.DeepEqual(got, want) {
+				t.Fatalf("Get = (%+v, %v), want %+v", got, err, want)
 			}
 		})
 	}

@@ -16,7 +16,6 @@ func TestPVPowerGenerationGet(t *testing.T) {
 	}
 	want := PVPowerGeneration{
 		SuperClass:                           SuperClass{OperationStatus: new(uint8(0x30)), FaultStatus: new(uint8(0x42))},
-		OutputPowerControl1:                  new(uint8(80)),
 		ApprovedCapacity:                     new(uint16(1000)),
 		PowerSystemInterconnectionStatus:     new(uint8(0x03)),
 		OutputPowerRestraintStatus:           new(uint8(0x45)),
@@ -29,9 +28,11 @@ func TestPVPowerGenerationGet(t *testing.T) {
 		name string
 		esv  uint8
 		edt  []byte
+		want *uint8
 	}{
-		{"success", esvGetRes, []byte{80}},
-		{"advertised output power control has no value", esvGetSNA, nil},
+		{"success", esvGetRes, []byte{80}, new(uint8(80))},
+		{"advertised output power control has no value", esvGetSNA, nil, nil},
+		{"output power control out of range", esvGetRes, []byte{101}, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			conn := newPropertyTestConnection(t, eoj, propertyExchange{epcs, 0x72, response},
@@ -52,9 +53,7 @@ func TestPVPowerGenerationGet(t *testing.T) {
 				propertyExchange{[]uint8{0xE3}, 0x72, []Property{testProperty(0xE3, 0, 0, 0, 45)}},
 			)
 			expected := want
-			if len(tc.edt) == 0 {
-				expected.OutputPowerControl1 = nil
-			}
+			expected.OutputPowerControl1 = tc.want
 			got, err := NewPVPowerGenerationClient(conn).Get(t.Context(), "127.0.0.1", eoj)
 			if err != nil || !reflect.DeepEqual(got, &expected) {
 				t.Fatalf("Get = (%+v, %v), want %+v", got, err, expected)
@@ -121,6 +120,52 @@ func TestPVPowerGenerationGetHonorsReleaseSpecificRequirements(t *testing.T) {
 			}
 			if release == 'K' && (got != nil || err == nil || !strings.Contains(err.Error(), "EPC 0xE8")) {
 				t.Fatalf("Get on release K = (%+v, %v), want missing required rated power", got, err)
+			}
+		})
+	}
+}
+
+func TestPVPowerGenerationGetHonorsApprovedCapacityRequirement(t *testing.T) {
+	eoj := EOJ{0x02, 0x79, 0x01}
+	for _, tc := range []struct {
+		name                     string
+		hasConversionCoefficient bool
+		esv                      uint8
+		edt                      []byte
+		wantError                bool
+	}{
+		{name: "invalid length without alternative", esv: esvGetRes, edt: []byte{1}, wantError: true},
+		{name: "out of range without alternative", esv: esvGetRes, edt: []byte{0xFF, 0xFE}, wantError: true},
+		{name: "invalid length with alternative", hasConversionCoefficient: true, esv: esvGetRes, edt: []byte{1}},
+		{name: "no returned value without alternative", esv: esvGetSNA},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			epcs := []uint8{0x80, 0x82, 0x88, 0x9F, 0xC3}
+			if tc.hasConversionCoefficient {
+				epcs = append(epcs, 0xC4)
+			}
+			epcs = append(epcs, 0xD0, 0xD1, 0xE0, 0xE1, 0xE8)
+			conn := newPropertyTestConnection(t, eoj,
+				propertyExchange{[]uint8{0xE0, 0xE1}, esvGetRes, []Property{testProperty(0xE0, 0, 1), testProperty(0xE1, 0, 0, 0, 2)}},
+				propertyExchange{[]uint8{0x82, 0x9F}, esvGetRes, []Property{
+					testProperty(0x82, 0, 0, 'K', 0), testProperty(0x9F, append([]byte{byte(len(epcs))}, epcs...)...),
+				}},
+				propertyExchange{[]uint8{0x80, 0x88, 0xD0, 0xD1}, esvGetRes, []Property{
+					testProperty(0x80, 0x30), testProperty(0x88, 0x42), testProperty(0xD0, 0), testProperty(0xD1, 0x44),
+				}},
+				propertyExchange{[]uint8{0xE8}, esvGetRes, []Property{testProperty(0xE8, 0, 1)}},
+				propertyExchange{[]uint8{0xC3}, tc.esv, []Property{testProperty(0xC3, tc.edt...)}},
+			)
+			got, err := NewPVPowerGenerationClient(conn).Get(t.Context(), "127.0.0.1", eoj)
+			if tc.wantError {
+				if got != nil || err == nil || !strings.Contains(err.Error(), "EPC 0xC3") {
+					t.Fatalf("Get = (%+v, %v), want a decode error for EPC 0xC3 and no reading", got, err)
+				}
+				return
+			}
+			if err != nil || got == nil || got.ApprovedCapacity != nil ||
+				got.InstantaneousElectricPowerGeneration != 1 || got.CumulativeElectricEnergyOfGeneration != 2 {
+				t.Fatalf("Get = (%+v, %v), want generation readings without approved capacity", got, err)
 			}
 		})
 	}

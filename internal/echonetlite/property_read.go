@@ -3,6 +3,7 @@ package echonetlite
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"slices"
 	"time"
 )
@@ -20,6 +21,20 @@ type propertyReader struct {
 	host        string
 	eoj         EOJ
 	minimumWait time.Duration
+}
+
+func (r propertyReader) warnInvalidOptionalProperty(ctx context.Context, epc uint8, err error) {
+	slog.WarnContext(ctx, "ignoring invalid optional property",
+		"host", r.host, "eoj", r.eoj.String(), "epc", fmt.Sprintf("0x%02X", epc), "err", err)
+}
+
+// propertyDecodeError returns errors for required EPCs and logs errors for optional EPCs.
+func (r propertyReader) propertyDecodeError(ctx context.Context, epc uint8, err error, required []uint8) error {
+	if slices.Contains(required, epc) {
+		return fmt.Errorf("EPC 0x%02X: %w", epc, err)
+	}
+	r.warnInvalidOptionalProperty(ctx, epc, err)
+	return nil
 }
 
 func (r propertyReader) required(ctx context.Context, epcs ...uint8) (map[uint8][]byte, error) {
