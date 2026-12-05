@@ -39,7 +39,6 @@ func TestStorageBatteryGet(t *testing.T) {
 		ACTargetDischargingElectricEnergy:         new(uint32(11)),
 		MinimumAndMaximumChargingElectricPower:    [2]*uint32{new(uint32(10)), nil},
 		MinimumAndMaximumDischargingElectricPower: [2]*uint32{new(uint32(10)), new(uint32(30))},
-		MinimumAndMaximumChargingCurrent:          [2]*uint16{nil, new(uint16(345))},
 		ActualOperationMode:                       new(uint8(0x41)),
 		OperationMode:                             new(uint8(0x46)),
 		PowerSystemInterconnectionStatus:          new(uint8(0x01)),
@@ -50,30 +49,41 @@ func TestStorageBatteryGet(t *testing.T) {
 		ACCumulativeChargingElectricEnergy: 300, ACCumulativeDischargingElectricEnergy: 999_999_999,
 	}
 
-	t.Run("success", func(t *testing.T) {
-		conn := newPropertyTestConnection(t, eoj, protocol, status,
-			propertyExchange{energyEPCs, 0x72, response},
-			propertyExchange{[]uint8{0xA0, 0xA1, 0xA2, 0xA3, 0xC8, 0xC9}, 0x72, []Property{
-				testProperty(0xA0, 0, 0, 0, 1),
-				testProperty(0xA1, 0, 0, 0, 2),
-				testProperty(0xA2, 0, 0, 0, 3),
-				testProperty(0xA3, 0, 0, 0, 4),
-				testProperty(0xC8, 0, 0, 0, 10, 0xFF, 0xFF, 0xFF, 0xFF),
-				testProperty(0xC9, 0, 0, 0, 10, 0, 0, 0, 30),
-			}},
-			propertyExchange{[]uint8{0xD0, 0xD1}, 0x52, []Property{testProperty(0xD0, 0, 0, 0, 90)}},
-			propertyExchange{[]uint8{0xCA}, 0x72, []Property{testProperty(0xCA, 0xFF, 0xFF, 0x01, 0x59)}},
-			propertyExchange{[]uint8{0xD3}, 0x72, []Property{testProperty(0xD3, 0x80, 0, 0, 0)}},
-			propertyExchange{[]uint8{0xD4}, 0x72, []Property{testProperty(0xD4, 0x7F, 0xFF)}},
-			propertyExchange{[]uint8{0xD5}, 0x72, []Property{testProperty(0xD5, 0x80, 0)}},
-			propertyExchange{[]uint8{0xE5}, 0x52, []Property{testProperty(0xE5)}},
-			propertyExchange{[]uint8{0xD1}, 0x72, []Property{testProperty(0xD1, 0, 12)}},
-		)
-		got, err := NewStorageBatteryClient(conn).Get(t.Context(), "127.0.0.1", eoj)
-		if err != nil || got == nil || !reflect.DeepEqual(got, &want) {
-			t.Fatalf("Get = (%+v, %v), want %+v", got, err, want)
-		}
-	})
+	for _, tc := range []struct {
+		name   string
+		limits Property
+		want   [2]*uint16
+	}{
+		{"valid current limits", testProperty(0xCA, 0xFF, 0xFF, 0x01, 0x59), [2]*uint16{nil, new(uint16(345))}},
+		{"invalid maximum omits both limits", testProperty(0xCA, 0x00, 0x01, 0x7F, 0xFF), [2]*uint16{}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			conn := newPropertyTestConnection(t, eoj, protocol, status,
+				propertyExchange{energyEPCs, 0x72, response},
+				propertyExchange{[]uint8{0xA0, 0xA1, 0xA2, 0xA3, 0xC8, 0xC9}, 0x72, []Property{
+					testProperty(0xA0, 0, 0, 0, 1),
+					testProperty(0xA1, 0, 0, 0, 2),
+					testProperty(0xA2, 0, 0, 0, 3),
+					testProperty(0xA3, 0, 0, 0, 4),
+					testProperty(0xC8, 0, 0, 0, 10, 0xFF, 0xFF, 0xFF, 0xFF),
+					testProperty(0xC9, 0, 0, 0, 10, 0, 0, 0, 30),
+				}},
+				propertyExchange{[]uint8{0xD0, 0xD1}, 0x52, []Property{testProperty(0xD0, 0, 0, 0, 90)}},
+				propertyExchange{[]uint8{0xCA}, 0x72, []Property{tc.limits}},
+				propertyExchange{[]uint8{0xD3}, 0x72, []Property{testProperty(0xD3, 0x80, 0, 0, 0)}},
+				propertyExchange{[]uint8{0xD4}, 0x72, []Property{testProperty(0xD4, 0x7F, 0xFF)}},
+				propertyExchange{[]uint8{0xD5}, 0x72, []Property{testProperty(0xD5, 0x80, 0)}},
+				propertyExchange{[]uint8{0xE5}, 0x52, []Property{testProperty(0xE5)}},
+				propertyExchange{[]uint8{0xD1}, 0x72, []Property{testProperty(0xD1, 0, 12)}},
+			)
+			expected := want
+			expected.MinimumAndMaximumChargingCurrent = tc.want
+			got, err := NewStorageBatteryClient(conn).Get(t.Context(), "127.0.0.1", eoj)
+			if err != nil || !reflect.DeepEqual(got, &expected) {
+				t.Fatalf("Get = (%+v, %v), want %+v", got, err, expected)
+			}
+		})
+	}
 
 	for _, tc := range []struct {
 		name     string

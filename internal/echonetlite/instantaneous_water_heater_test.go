@@ -115,7 +115,7 @@ func TestInstantaneousWaterHeaterGetRejectsInvalidRequiredStatus(t *testing.T) {
 	}
 }
 
-func TestInstantaneousWaterHeaterGetRejectsInvalidOptionalProperties(t *testing.T) {
+func TestInstantaneousWaterHeaterGetSkipsInvalidOptionalProperties(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		epc  uint8
@@ -142,15 +142,21 @@ func TestInstantaneousWaterHeaterGetRejectsInvalidOptionalProperties(t *testing.
 				{[]uint8{0x9F}, 0x72, []Property{testProperty(0x9F, 4, 0x9F, 0xD0, 0xE2, tc.epc)}},
 				group,
 			}
-			if tc.epc == 0xE7 || tc.epc == 0xEE {
-				exchanges = append(exchanges, propertyExchange{[]uint8{0x80, 0x88}, 0x72, []Property{testProperty(0x80, 0x30), testProperty(0x88, 0x42)}})
+			optional := propertyExchange{[]uint8{tc.epc}, 0x72, []Property{testProperty(tc.epc, tc.edt...)}}
+			if tc.epc != 0xE3 && tc.epc != 0xE7 && tc.epc != 0xEE {
+				exchanges = append(exchanges, optional)
 			}
-			if tc.epc != 0xE3 {
-				exchanges = append(exchanges, propertyExchange{[]uint8{tc.epc}, 0x72, []Property{testProperty(tc.epc, tc.edt...)}})
+			exchanges = append(exchanges, propertyExchange{[]uint8{0x80, 0x88}, 0x72, []Property{testProperty(0x80, 0x30), testProperty(0x88, 0x42)}})
+			if tc.epc == 0xE7 || tc.epc == 0xEE {
+				exchanges = append(exchanges, optional)
+			}
+			want := &InstantaneousWaterHeater{
+				SuperClass:            SuperClass{OperationStatus: new(uint8(0x30)), FaultStatus: new(uint8(0x42))},
+				HotWaterHeatingStatus: 0x41, BathWaterHeatingStatus: 0x42,
 			}
 			conn := newPropertyTestConnection(t, eoj, exchanges...)
-			if got, err := NewInstantaneousWaterHeaterClient(conn).Get(t.Context(), "127.0.0.1", eoj); got != nil || err == nil {
-				t.Fatalf("Get = (%+v, %v), want an error and no reading", got, err)
+			if got, err := NewInstantaneousWaterHeaterClient(conn).Get(t.Context(), "127.0.0.1", eoj); err != nil || !reflect.DeepEqual(got, want) {
+				t.Fatalf("Get = (%+v, %v), want %+v", got, err, want)
 			}
 		})
 	}

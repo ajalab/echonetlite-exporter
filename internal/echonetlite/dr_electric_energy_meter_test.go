@@ -113,6 +113,12 @@ func TestDRElectricEnergyMeterGet(t *testing.T) {
 				{[]uint8{0xD4}, 0x72, []Property{unit}},
 				{[]uint8{0xE0, 0xE4}, 0x72, []Property{input, testProperty(0xE4, 0x3B, 0x9A, 0xCA, 0x00)}},
 			},
+			want: &DRElectricEnergyMeter{
+				SuperClass:                            SuperClass{OperationStatus: new(uint8(0x30)), FaultStatus: new(uint8(0x42))},
+				TimeSynchronizationStatus:             new(uint8(0xFF)),
+				CumulativeAmountsOfElectricEnergyUnit: 0.1,
+				ACInputCumulativeElectricEnergy:       new(uint32(100)),
+			},
 		},
 		{
 			name:     "invalid optional power",
@@ -120,6 +126,12 @@ func TestDRElectricEnergyMeterGet(t *testing.T) {
 			exchanges: []propertyExchange{
 				{[]uint8{0xD4}, 0x72, []Property{unit}},
 				{[]uint8{0xE0, 0xE9}, 0x72, []Property{input, testProperty(0xE9, 1)}},
+			},
+			want: &DRElectricEnergyMeter{
+				SuperClass:                            SuperClass{OperationStatus: new(uint8(0x30)), FaultStatus: new(uint8(0x42))},
+				TimeSynchronizationStatus:             new(uint8(0xFF)),
+				CumulativeAmountsOfElectricEnergyUnit: 0.1,
+				ACInputCumulativeElectricEnergy:       new(uint32(100)),
 			},
 		},
 	} {

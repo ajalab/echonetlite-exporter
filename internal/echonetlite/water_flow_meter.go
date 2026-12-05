@@ -74,7 +74,7 @@ func (c *WaterFlowMeterClient) Get(ctx context.Context, host string, eoj EOJ) (*
 		maps.Copy(monitoringValues, additional)
 	}
 
-	reading.SuperClass, err = decodeSuperClass(monitoringValues)
+	reading.SuperClass, err = read.decodeSuperClass(ctx, monitoringValues, monitoringRequired)
 	if err != nil {
 		return nil, err
 	}
@@ -82,16 +82,18 @@ func (c *WaterFlowMeterClient) Get(ctx context.Context, host string, eoj EOJ) (*
 	if edt := monitoringValues[0xE3]; len(edt) != 0 {
 		value, err := decodeByte(edt, 0x41, 0x42)
 		if err != nil {
-			return nil, fmt.Errorf("EPC 0xE3: %w", err)
+			read.warnInvalidOptionalProperty(ctx, 0xE3, err)
+		} else {
+			reading.AbnormalDetection = &value
 		}
-		reading.AbnormalDetection = &value
 	}
 	if edt := monitoringValues[0xE4]; len(edt) != 0 {
 		value, err := decodeMeterValue(edt, 0xFFFFFFFF)
 		if err != nil {
-			return nil, fmt.Errorf("EPC 0xE4: %w", err)
+			read.warnInvalidOptionalProperty(ctx, 0xE4, err)
+		} else {
+			reading.SecurityDataInformation = &value
 		}
-		reading.SecurityDataInformation = &value
 	}
 	return reading, nil
 }

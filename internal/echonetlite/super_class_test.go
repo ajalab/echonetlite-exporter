@@ -27,12 +27,12 @@ func TestSuperClassEPCs(t *testing.T) {
 }
 
 func TestDecodeSuperClass(t *testing.T) {
-	reading, err := decodeSuperClass(map[uint8][]byte{
+	reading, err := (propertyReader{}).decodeSuperClass(t.Context(), map[uint8][]byte{
 		EPCOperationStatus:  {0x31},
 		EPCFaultStatus:      {0x42},
 		EPCFaultDescription: {0, 0},
 		EPCHourMeter:        {0x43, 0, 0, 0, 2},
-	})
+	}, nil)
 	want := SuperClass{
 		OperationStatus: new(uint8(0x31)), FaultStatus: new(uint8(0x42)),
 		FaultDescription: new(uint16(0)), HourMeter: new(uint64(7200)),
@@ -51,13 +51,13 @@ func TestDecodeSuperClassPowerRangeCodes(t *testing.T) {
 		{"overflow", 0xFF},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			reading, err := decodeSuperClass(map[uint8][]byte{
+			reading, err := (propertyReader{}).decodeSuperClass(t.Context(), map[uint8][]byte{
 				EPCOperationStatus:                       {0x30},
 				EPCFaultStatus:                           {0x42},
 				EPCInstantaneousElectricPowerConsumption: {0xFF, tc.low},
 				EPCPowerLimit:                            {0xFF, tc.low},
 				EPCHourMeter:                             {0x41, 0xFF, 0xFF, 0xFF, 0xFF},
-			})
+			}, nil)
 			want := SuperClass{
 				OperationStatus: new(uint8(0x30)), FaultStatus: new(uint8(0x42)),
 				PowerLimit: new(0xFF00 | uint16(tc.low)),
@@ -78,14 +78,30 @@ func TestDecodeSuperClassRejectsInvalidValues(t *testing.T) {
 	}{
 		{"missing required status", EPCOperationStatus, nil, "0x80"},
 		{"invalid fault status", EPCFaultStatus, []byte{0xFF}, "0x88"},
-		{"malformed optional fault description", EPCFaultDescription, []byte{0}, "0x89"},
+		{"malformed required fault description", EPCFaultDescription, []byte{0}, "0x89"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			values := map[uint8][]byte{EPCOperationStatus: {0x30}, EPCFaultStatus: {0x42}}
 			values[tc.epc] = tc.edt
-			if _, err := decodeSuperClass(values); err == nil || !strings.Contains(err.Error(), tc.want) {
+			if _, err := (propertyReader{}).decodeSuperClass(t.Context(), values, []uint8{EPCFaultDescription}); err == nil || !strings.Contains(err.Error(), tc.want) {
 				t.Fatalf("decodeSuperClass error = %v, want EPC %s", err, tc.want)
 			}
 		})
+	}
+}
+
+func TestDecodeSuperClassSkipsInvalidOptionalValues(t *testing.T) {
+	reading, err := (propertyReader{}).decodeSuperClass(t.Context(), map[uint8][]byte{
+		EPCOperationStatus:  {0x30},
+		EPCFaultStatus:      {0x42},
+		EPCFaultDescription: {0},
+		EPCHourMeter:        {0x45, 0, 0, 0, 2},
+		EPCPowerLimit:       {0, 8},
+	}, nil)
+	want := SuperClass{
+		OperationStatus: new(uint8(0x30)), FaultStatus: new(uint8(0x42)), PowerLimit: new(uint16(8)),
+	}
+	if err != nil || !reflect.DeepEqual(reading, want) {
+		t.Fatalf("decodeSuperClass = (%+v, %v), want %+v", reading, err, want)
 	}
 }
