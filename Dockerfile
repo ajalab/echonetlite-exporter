@@ -2,8 +2,6 @@ FROM --platform=$BUILDPLATFORM golang:1.27 AS builder
 
 WORKDIR /src
 
-ARG MODULE_VERSION=main
-
 RUN --mount=type=cache,target=/go/pkg/mod/,sharing=locked \
     --mount=type=bind,source=go.sum,target=go.sum \
     --mount=type=bind,source=go.mod,target=go.mod \
@@ -17,7 +15,7 @@ RUN --mount=type=cache,target=/go/pkg/mod/ \
     CGO_ENABLED=0 \
     GOOS=${TARGETOS} \
     GOARCH=${TARGETARCH} \
-    go build -o /echonetlite-exporter
+    go build -buildvcs=true -o /echonetlite-exporter
 
 FROM gcr.io/distroless/base-debian12:nonroot
 
