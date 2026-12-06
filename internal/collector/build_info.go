@@ -1,4 +1,4 @@
-package main
+package collector
 
 import (
 	"cmp"
@@ -8,7 +8,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 )
 
-func newBuildInfoCollector(info *debug.BuildInfo) prometheus.Collector {
+func NewBuildInfoCollector(info *debug.BuildInfo) prometheus.Collector {
 	var moduleVersion, vcsRevision string
 	if info != nil {
 		moduleVersion = info.Main.Version

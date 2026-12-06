@@ -126,7 +126,7 @@ func main() {
 	defer cancel()
 
 	info, _ := debug.ReadBuildInfo()
-	prometheus.MustRegister(newBuildInfoCollector(info))
+	prometheus.MustRegister(collector.NewBuildInfoCollector(info))
 	http.Handle("/metrics", promhttp.Handler())
 	server := &http.Server{Addr: *webListenAddr}
 

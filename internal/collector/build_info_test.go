@@ -1,4 +1,4 @@
-package main
+package collector
 
 import (
 	"fmt"
@@ -54,7 +54,7 @@ func TestBuildInfoMetric(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			registry := prometheus.NewPedanticRegistry()
-			registry.MustRegister(newBuildInfoCollector(tc.info))
+			registry.MustRegister(NewBuildInfoCollector(tc.info))
 			want := fmt.Sprintf(`# HELP echonetlite_exporter_build_info Build information for echonetlite-exporter.
 # TYPE echonetlite_exporter_build_info gauge
 echonetlite_exporter_build_info{goarch=%q,goos=%q,goversion=%q,revision=%q,version=%q} 1
