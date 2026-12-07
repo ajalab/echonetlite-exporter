@@ -27,19 +27,19 @@ var (
 	responseWait          = flag.Duration("collector.timeout", 10*time.Second, "Response wait per ECHONET Lite Get request, subject to the applicable AIF minimum")
 )
 
-type deviceObjectCollector interface {
+type startCollector interface {
 	prometheus.Collector
 	Start(context.Context)
 }
 
 type Exporter struct {
-	collectors []deviceObjectCollector
+	collectors []startCollector
 }
 
 func NewExporter(conn *echonetlite.Connection, targets map[uint16][]echonetlite.DeviceObject) *Exporter {
 	interval := *collectorInterval
 	return &Exporter{
-		collectors: []deviceObjectCollector{
+		collectors: []startCollector{
 			collector.NewPowerDistributionBoardMeteringCollector(
 				echonetlite.NewPowerDistributionBoardMeteringClient(conn).Get,
 				interval, targets[echonetlite.ClassPowerDistributionBoardMetering],
