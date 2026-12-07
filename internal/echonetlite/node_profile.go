@@ -5,7 +5,7 @@ type NodeProfile struct {
 	// EPC: 0x80
 	OperatingStatus bool
 
-	// Self-node instance list
+	// Self-node instance list S
 	// EPC: 0xD6
 	SelfNodeInstanceListS []EOJ
 }

@@ -52,13 +52,13 @@ func decodeNodeProfile(req Frame, res *Frame) (NodeProfile, error) {
 	if err != nil {
 		return NodeProfile{}, fmt.Errorf("operating status (EPC 0x80): %w", err)
 	}
-	instances := values[0xD6]
-	if len(instances) == 0 || len(instances) != 1+3*int(instances[0]) {
-		return NodeProfile{}, fmt.Errorf("invalid instance list length (EPC 0xD6)")
+	selfNodeInstanceListSEDT := values[0xD6]
+	if len(selfNodeInstanceListSEDT) == 0 || len(selfNodeInstanceListSEDT) != 1+3*int(selfNodeInstanceListSEDT[0]) {
+		return NodeProfile{}, fmt.Errorf("invalid Self-node instance list S length (EPC 0xD6)")
 	}
 	nodeProfile := NodeProfile{OperatingStatus: status == 0x30}
-	for i := 1; i < len(instances); i += 3 {
-		nodeProfile.SelfNodeInstanceListS = append(nodeProfile.SelfNodeInstanceListS, EOJ(instances[i:i+3]))
+	for i := 1; i < len(selfNodeInstanceListSEDT); i += 3 {
+		nodeProfile.SelfNodeInstanceListS = append(nodeProfile.SelfNodeInstanceListS, EOJ(selfNodeInstanceListSEDT[i:i+3]))
 	}
 	return nodeProfile, nil
 }
