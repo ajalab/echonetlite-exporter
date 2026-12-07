@@ -17,7 +17,7 @@ type HybridWaterHeaterCollector struct {
 func NewHybridWaterHeaterCollector(
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.HybridWaterHeater, error),
 	interval time.Duration,
-	targets []echonetlite.Device,
+	targets []echonetlite.DeviceObject,
 ) *HybridWaterHeaterCollector {
 	solarLinkage := newPropertyMetricDescriptorWithValues(
 		echonetlite.EPCLinkageModeForSolarPowerGeneration,
@@ -53,14 +53,14 @@ func NewHybridWaterHeaterCollector(
 		"remainingWater", "cubic_meters", gaugeReading,
 		"echonetlite_hybrid_water_heater_remaining_water_cubic_meters",
 		"Measured amount of hot water remaining in tank",
-		deviceLabels,
+		deviceObjectLabels,
 	)
 	tankCapacity := newPropertyMetricDescriptor(
 		echonetlite.EPCTankCapacity,
 		"tankCapacity", "cubic_meters", gaugeReading,
 		"echonetlite_hybrid_water_heater_tank_capacity_cubic_meters",
 		"Tank capacity",
-		deviceLabels,
+		deviceObjectLabels,
 	)
 	const classShortName = "hybrid_water_heater"
 	prefix := "echonetlite_" + classShortName + "_"
@@ -79,9 +79,9 @@ func NewHybridWaterHeaterCollector(
 	descs = append(descs, superClass.descriptors()...)
 	return &HybridWaterHeaterCollector{
 		collector: newCollector(interval, targets, descs, get,
-			func(device echonetlite.Device, reading *echonetlite.HybridWaterHeater) []prometheus.Metric {
+			func(deviceObject echonetlite.DeviceObject, reading *echonetlite.HybridWaterHeater) []prometheus.Metric {
 				// TODO: Migrate these legacy 0/1 state metrics to ECHONET Lite numeric codes.
-				host, eoj := device.Host(), device.EOJ().String()
+				host, eoj := deviceObject.Host(), deviceObject.EOJ().String()
 				metrics := []prometheus.Metric{
 					prometheus.MustNewConstMetric(solarLinkage.desc, prometheus.GaugeValue, float64(reading.LinkageModeForSolarPowerGeneration), host, eoj),
 				}

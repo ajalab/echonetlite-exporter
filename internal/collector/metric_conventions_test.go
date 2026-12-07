@@ -166,7 +166,7 @@ func assertMRAMetricConventions(t *testing.T, registry *prometheus.Registry, cla
 	for _, family := range families {
 		name := family.GetName()
 		if _, ok := unmatched[name]; ok {
-			t.Errorf("%s: unexpected metric family %q; each device metric family must match an expected MRA EPC", classID, name)
+			t.Errorf("%s: unexpected metric family %q; each device object metric family must match an expected MRA EPC", classID, name)
 		}
 	}
 }

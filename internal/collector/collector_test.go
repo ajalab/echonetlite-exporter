@@ -14,19 +14,19 @@ import (
 )
 
 func TestCollectorsPublishSuccessInSameRegistry(t *testing.T) {
-	gasMeter := echonetlite.NewDevice("192.0.2.10", echonetlite.EOJ{0x02, 0x82, 0x01})
-	wattHourMeter := echonetlite.NewDevice("192.0.2.10", echonetlite.EOJ{0x02, 0x80, 0x01})
+	gasMeter := echonetlite.NewDeviceObject("192.0.2.10", echonetlite.EOJ{0x02, 0x82, 0x01})
+	wattHourMeter := echonetlite.NewDeviceObject("192.0.2.10", echonetlite.EOJ{0x02, 0x80, 0x01})
 	gasCollector := NewGasMeterCollector(
 		func(context.Context, string, echonetlite.EOJ) (*echonetlite.GasMeter, error) {
 			return &echonetlite.GasMeter{CumulativeGasConsumption: 100}, nil
 		},
-		time.Second, []echonetlite.Device{gasMeter},
+		time.Second, []echonetlite.DeviceObject{gasMeter},
 	)
 	wattHourCollector := NewWattHourMeterCollector(
 		func(context.Context, string, echonetlite.EOJ) (*echonetlite.WattHourMeter, error) {
 			return nil, errors.New("required property unavailable")
 		},
-		time.Second, []echonetlite.Device{wattHourMeter},
+		time.Second, []echonetlite.DeviceObject{wattHourMeter},
 	)
 	registry := prometheus.NewPedanticRegistry()
 	registry.MustRegister(gasCollector, wattHourCollector)
@@ -45,27 +45,27 @@ echonetlite_collector_success{eoj="028201",host="192.0.2.10"} 1
 }
 
 func TestCollectorRetainsFailedReadAndReplacesSuccessfulRead(t *testing.T) {
-	first := echonetlite.NewDevice("192.0.2.10", echonetlite.EOJ{0x02, 0x72, 0x01})
-	second := echonetlite.NewDevice("192.0.2.10", echonetlite.EOJ{0x02, 0x72, 0x02})
+	first := echonetlite.NewDeviceObject("192.0.2.10", echonetlite.EOJ{0x02, 0x72, 0x01})
+	second := echonetlite.NewDeviceObject("192.0.2.10", echonetlite.EOJ{0x02, 0x72, 0x02})
 	type reading struct {
 		value *float64
 	}
 	firstValue, secondValue := new(float64(0)), new(float64(42))
 	var firstErr error
-	valueDesc := prometheus.NewDesc("test_reading", "Test reading.", deviceLabels, nil)
-	c := newCollector(time.Second, []echonetlite.Device{first, second}, []metricDescriptor{{desc: valueDesc}},
+	valueDesc := prometheus.NewDesc("test_reading", "Test reading.", deviceObjectLabels, nil)
+	c := newCollector(time.Second, []echonetlite.DeviceObject{first, second}, []metricDescriptor{{desc: valueDesc}},
 		func(_ context.Context, _ string, eoj echonetlite.EOJ) (*reading, error) {
 			if eoj == first.EOJ() {
 				return &reading{value: firstValue}, firstErr
 			}
 			return &reading{value: secondValue}, nil
 		},
-		func(device echonetlite.Device, reading *reading) []prometheus.Metric {
+		func(deviceObject echonetlite.DeviceObject, reading *reading) []prometheus.Metric {
 			if reading.value == nil {
 				return nil
 			}
 			return []prometheus.Metric{
-				prometheus.MustNewConstMetric(valueDesc, prometheus.GaugeValue, *reading.value, device.Host(), device.EOJ().String()),
+				prometheus.MustNewConstMetric(valueDesc, prometheus.GaugeValue, *reading.value, deviceObject.Host(), deviceObject.EOJ().String()),
 			}
 		},
 	)
@@ -120,11 +120,11 @@ func TestCollectorStartsImmediatelyAndStopsOnCancellation(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		ctx, cancel := context.WithCancel(t.Context())
 		defer cancel()
-		first := echonetlite.NewDevice("192.0.2.10", echonetlite.EOJ{0x02, 0x82, 0x01})
-		second := echonetlite.NewDevice("192.0.2.10", echonetlite.EOJ{0x02, 0x82, 0x02})
+		first := echonetlite.NewDeviceObject("192.0.2.10", echonetlite.EOJ{0x02, 0x82, 0x01})
+		second := echonetlite.NewDeviceObject("192.0.2.10", echonetlite.EOJ{0x02, 0x82, 0x02})
 		calls := make(chan echonetlite.EOJ, 4)
 		callCount := 0
-		c := newCollector(time.Minute, []echonetlite.Device{first, second}, nil,
+		c := newCollector(time.Minute, []echonetlite.DeviceObject{first, second}, nil,
 			func(ctx context.Context, host string, eoj echonetlite.EOJ) (*float64, error) {
 				if host != first.Host() {
 					t.Fatalf("Get host = %q, want %q", host, first.Host())
@@ -137,7 +137,7 @@ func TestCollectorStartsImmediatelyAndStopsOnCancellation(t *testing.T) {
 				}
 				return new(float64(0)), nil
 			},
-			func(echonetlite.Device, *float64) []prometheus.Metric { return nil },
+			func(echonetlite.DeviceObject, *float64) []prometheus.Metric { return nil },
 		)
 		c.Start(ctx)
 		synctest.Wait()

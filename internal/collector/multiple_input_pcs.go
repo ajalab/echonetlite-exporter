@@ -17,28 +17,28 @@ type MultipleInputPCSCollector struct {
 func NewMultipleInputPCSCollector(
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.MultipleInputPCS, error),
 	interval time.Duration,
-	targets []echonetlite.Device,
+	targets []echonetlite.DeviceObject,
 ) *MultipleInputPCSCollector {
 	power := newPropertyMetricDescriptor(
 		echonetlite.EPCMultipleInputPCSInstantaneousElectricPower,
 		"instantaneousElectricPower", "watts", instantaneousReading,
 		"echonetlite_multiple_input_pcs_electric_power_watts",
 		"Measured instantaneous electric power",
-		deviceLabels,
+		deviceObjectLabels,
 	)
 	normalEnergy := newPropertyMetricDescriptor(
 		echonetlite.EPCMultipleInputPCSNormalDirectionElectricEnergy,
 		"normalDirectionElectricEnergy", "joules", cumulativeReading,
 		"echonetlite_multiple_input_pcs_normal_direction_electric_energy_joules_total",
 		"Measured cumulative amount of electric energy (normal direction)",
-		deviceLabels,
+		deviceObjectLabels,
 	)
 	reverseEnergy := newPropertyMetricDescriptor(
 		echonetlite.EPCMultipleInputPCSReverseDirectionElectricEnergy,
 		"reverseDirectionElectricEnergy", "joules", cumulativeReading,
 		"echonetlite_multiple_input_pcs_reverse_direction_electric_energy_joules_total",
 		"Measured cumulative amount of electric energy (reverse direction)",
-		deviceLabels,
+		deviceObjectLabels,
 	)
 	const classShortName = "multiple_input_pcs"
 	prefix := "echonetlite_" + classShortName + "_"
@@ -52,8 +52,8 @@ func NewMultipleInputPCSCollector(
 	descs = append(descs, superClass.descriptors()...)
 	return &MultipleInputPCSCollector{
 		collector: newCollector(interval, targets, descs, get,
-			func(device echonetlite.Device, reading *echonetlite.MultipleInputPCS) []prometheus.Metric {
-				host, eoj := device.Host(), device.EOJ().String()
+			func(deviceObject echonetlite.DeviceObject, reading *echonetlite.MultipleInputPCS) []prometheus.Metric {
+				host, eoj := deviceObject.Host(), deviceObject.EOJ().String()
 				metrics := []prometheus.Metric{
 					prometheus.MustNewConstMetric(power.desc, prometheus.GaugeValue, float64(reading.InstantaneousElectricPower), host, eoj),
 					prometheus.MustNewConstMetric(normalEnergy.desc, prometheus.CounterValue, float64(reading.NormalDirectionElectricEnergy)*joulesPerWattHour, host, eoj),

@@ -17,42 +17,42 @@ type DRElectricEnergyMeterCollector struct {
 func NewDRElectricEnergyMeterCollector(
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.DRElectricEnergyMeter, error),
 	interval time.Duration,
-	targets []echonetlite.Device,
+	targets []echonetlite.DeviceObject,
 ) *DRElectricEnergyMeterCollector {
 	acPower := newPropertyMetricDescriptor(
 		echonetlite.EPCDRElectricEnergyMeterACInstantaneousElectricPower,
 		"acInstantaneousElectricPower", "watts", instantaneousReading,
 		"echonetlite_dr_electric_energy_meter_ac_electric_power_watts",
 		"Measured instantaneous electric power (AC input/output)",
-		deviceLabels,
+		deviceObjectLabels,
 	)
 	independentPower := newPropertyMetricDescriptor(
 		echonetlite.EPCDRElectricEnergyMeterIndependentOperationInstantaneousElectricPower,
 		"independentOperationInstantaneousElectricPower", "watts", instantaneousReading,
 		"echonetlite_dr_electric_energy_meter_independent_operation_electric_power_watts",
 		"Measured instantaneous electric power (output during a power outage)",
-		deviceLabels,
+		deviceObjectLabels,
 	)
 	inputEnergy := newPropertyMetricDescriptor(
 		echonetlite.EPCDRElectricEnergyMeterACInputCumulativeElectricEnergy,
 		"acInputCumulativeElectricEnergy", "joules", cumulativeReading,
 		"echonetlite_dr_electric_energy_meter_ac_input_electric_energy_joules_total",
 		"Measured cumulative amounts of electric energy (AC input)",
-		deviceLabels,
+		deviceObjectLabels,
 	)
 	outputEnergy := newPropertyMetricDescriptor(
 		echonetlite.EPCDRElectricEnergyMeterACOutputCumulativeElectricEnergy,
 		"acOutputCumulativeElectricEnergy", "joules", cumulativeReading,
 		"echonetlite_dr_electric_energy_meter_ac_output_electric_energy_joules_total",
 		"Measured cumulative amounts of electric energy (AC output)",
-		deviceLabels,
+		deviceObjectLabels,
 	)
 	independentEnergy := newPropertyMetricDescriptor(
 		echonetlite.EPCDRElectricEnergyMeterIndependentOperationCumulativeElectricEnergy,
 		"independentOperationCumulativeElectricEnergy", "joules", cumulativeReading,
 		"echonetlite_dr_electric_energy_meter_independent_operation_electric_energy_joules_total",
 		"Measured cumulative amounts of electric energy (output during a power outage)",
-		deviceLabels,
+		deviceObjectLabels,
 	)
 	const classShortName = "dr_electric_energy_meter"
 	prefix := "echonetlite_" + classShortName + "_"
@@ -66,8 +66,8 @@ func NewDRElectricEnergyMeterCollector(
 	descs = append(descs, superClass.descriptors()...)
 	return &DRElectricEnergyMeterCollector{
 		collector: newCollector(interval, targets, descs, get,
-			func(device echonetlite.Device, reading *echonetlite.DRElectricEnergyMeter) []prometheus.Metric {
-				host, eoj := device.Host(), device.EOJ().String()
+			func(deviceObject echonetlite.DeviceObject, reading *echonetlite.DRElectricEnergyMeter) []prometheus.Metric {
+				host, eoj := deviceObject.Host(), deviceObject.EOJ().String()
 				scale := reading.CumulativeAmountsOfElectricEnergyUnit * joulesPerKilowattHour
 				var metrics []prometheus.Metric
 				if reading.ACInstantaneousElectricPower != nil {

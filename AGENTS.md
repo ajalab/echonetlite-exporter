@@ -11,7 +11,7 @@
 ## Device support
 
 - Implement ECHONET Lite class and property support in `internal/echonetlite`.
-- Expose device metrics in `internal/collector`.
+- Expose device object metrics in `internal/collector`.
 - Wire new classes into discovery, collector registration, and startup in `main.go`.
 
 ## ECHONET Lite property reads
@@ -29,4 +29,4 @@
 - Omit the unit suffix for dimensionless states.
 - Export raw ECHONET Lite enumeration codes as numeric samples.
 - By default, export one time series per device object instance and property.
-- Export static device metadata as labels on the single `echonetlite_device_info` gauge with value `1`. Its `HELP` text lists the EPCs represented by its labels. Do not use MRA property values as labels on other metrics.
+- Export static device object metadata as labels on the single `echonetlite_device_info` gauge with value `1`. Its `HELP` text lists the EPCs represented by its labels. Do not use MRA property values as labels on other metrics.
