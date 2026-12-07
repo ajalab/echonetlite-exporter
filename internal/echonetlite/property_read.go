@@ -95,24 +95,24 @@ func getResponseValues(req Frame, res *Frame) (map[uint8][]byte, error) {
 	values := make(map[uint8][]byte, len(res.Properties))
 	shortSNA := res.ESV == esvGetSNA && len(res.Properties) < len(req.Properties)
 	unavailable := shortSNA
-	for i, prop := range res.Properties {
-		if !slices.ContainsFunc(req.Properties, func(request Property) bool { return request.EPC == prop.EPC }) {
-			return nil, fmt.Errorf("unexpected EPC 0x%02X", prop.EPC)
+	for i, property := range res.Properties {
+		if !slices.ContainsFunc(req.Properties, func(request Property) bool { return request.EPC == property.EPC }) {
+			return nil, fmt.Errorf("unexpected EPC 0x%02X", property.EPC)
 		}
-		if _, exists := values[prop.EPC]; exists {
-			return nil, fmt.Errorf("duplicate EPC 0x%02X", prop.EPC)
+		if _, exists := values[property.EPC]; exists {
+			return nil, fmt.Errorf("duplicate EPC 0x%02X", property.EPC)
 		}
 		// §4.2.3.3 permits a prefix when a Get_SNA cannot fit or process the full response.
-		if shortSNA && prop.EPC != req.Properties[i].EPC {
-			return nil, fmt.Errorf("EPC 0x%02X out of order in short Get_SNA", prop.EPC)
+		if shortSNA && property.EPC != req.Properties[i].EPC {
+			return nil, fmt.Errorf("EPC 0x%02X out of order in short Get_SNA", property.EPC)
 		}
-		if len(prop.EDT) == 0 {
+		if len(property.EDT) == 0 {
 			if res.ESV == esvGetRes {
-				return nil, fmt.Errorf("empty Get_Res EDT for EPC 0x%02X", prop.EPC)
+				return nil, fmt.Errorf("empty Get_Res EDT for EPC 0x%02X", property.EPC)
 			}
 			unavailable = true
 		}
-		values[prop.EPC] = prop.EDT
+		values[property.EPC] = property.EDT
 	}
 	if res.ESV == esvGetRes && len(values) != len(req.Properties) {
 		return nil, fmt.Errorf("unexpected property count: got %d, want %d", len(values), len(req.Properties))

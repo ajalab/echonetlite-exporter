@@ -73,9 +73,9 @@ func TestPVPowerGenerationGet(t *testing.T) {
 		{"energy above max", 1, testProperty(0xE1, 0x3B, 0x9A, 0xCA, 0x00)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			props := slices.Clone(response)
-			props[tc.index] = tc.property
-			conn := newPropertyTestConnection(t, eoj, propertyExchange{epcs, 0x72, props})
+			properties := slices.Clone(response)
+			properties[tc.index] = tc.property
+			conn := newPropertyTestConnection(t, eoj, propertyExchange{epcs, 0x72, properties})
 			if got, err := NewPVPowerGenerationClient(conn).Get(t.Context(), "127.0.0.1", eoj); got != nil || err == nil {
 				t.Fatalf("Get = (%+v, %v), want an error and no reading", got, err)
 			}
@@ -83,9 +83,9 @@ func TestPVPowerGenerationGet(t *testing.T) {
 	}
 
 	t.Run("missing required property", func(t *testing.T) {
-		props := slices.Clone(response)
-		props[len(props)-1].EDT = nil
-		conn := newPropertyTestConnection(t, eoj, propertyExchange{epcs, 0x52, props})
+		properties := slices.Clone(response)
+		properties[len(properties)-1].EDT = nil
+		conn := newPropertyTestConnection(t, eoj, propertyExchange{epcs, 0x52, properties})
 		if got, err := NewPVPowerGenerationClient(conn).Get(t.Context(), "127.0.0.1", eoj); got != nil || err == nil {
 			t.Fatalf("Get = (%+v, %v), want an error and no reading", got, err)
 		}

@@ -10,10 +10,10 @@ func TestGetResponseValues(t *testing.T) {
 	a, b, c := testProperty(0xD0, 0x41), testProperty(0xE2, 0x42), testProperty(0xE3, 0x41)
 
 	for _, tc := range []struct {
-		name  string
-		esv   uint8
-		props []Property
-		want  map[uint8][]byte
+		name       string
+		esv        uint8
+		properties []Property
+		want       map[uint8][]byte
 	}{
 		{"success", 0x72, []Property{b, a, c}, map[uint8][]byte{0xD0: a.EDT, 0xE2: b.EDT, 0xE3: c.EDT}},
 		{"missing EPC", 0x72, []Property{a, b}, nil},
@@ -27,7 +27,7 @@ func TestGetResponseValues(t *testing.T) {
 		{"short SNA with skipped EPC", 0x52, []Property{a, c}, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			res := &Frame{SEOJ: req.DEOJ, DEOJ: req.SEOJ, ESV: tc.esv, Properties: tc.props}
+			res := &Frame{SEOJ: req.DEOJ, DEOJ: req.SEOJ, ESV: tc.esv, Properties: tc.properties}
 			got, err := getResponseValues(req, res)
 			if (err == nil) != (tc.want != nil) || !reflect.DeepEqual(got, tc.want) {
 				t.Fatalf("got (%v, %v), want %v", got, err, tc.want)
