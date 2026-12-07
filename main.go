@@ -100,10 +100,10 @@ func scanTargets(ctx context.Context, conn *echonetlite.Connection) (map[uint16]
 	reqCtx, cancel := context.WithTimeout(ctx, *discoveryScanDuration)
 	defer cancel()
 
-	nodeProfileClient := echonetlite.NewNodeProfileClient(conn)
+	nodeScanner := echonetlite.NewNodeScanner(conn)
 
 	slog.Info("scanning ECHONET Lite nodes")
-	nodes, err := nodeProfileClient.Scan(reqCtx)
+	nodes, err := nodeScanner.Scan(reqCtx)
 	if err != nil {
 		return nil, err
 	}

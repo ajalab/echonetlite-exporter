@@ -12,17 +12,17 @@ type Node struct {
 	NodeProfile NodeProfile
 }
 
-type NodeProfileClient struct {
+type NodeScanner struct {
 	conn *Connection
 }
 
-func NewNodeProfileClient(conn *Connection) NodeProfileClient {
-	return NodeProfileClient{conn: conn}
+func NewNodeScanner(conn *Connection) NodeScanner {
+	return NodeScanner{conn: conn}
 }
 
-func (c NodeProfileClient) Scan(ctx context.Context) ([]Node, error) {
+func (s NodeScanner) Scan(ctx context.Context) ([]Node, error) {
 	req := newGetRequest(EOJ{0x0E, 0xF0, 0x01}, []uint8{0x80, 0xD6})
-	responses, err := c.conn.Multicast(ctx, req)
+	responses, err := s.conn.Multicast(ctx, req)
 	if err != nil {
 		return nil, err
 	}
