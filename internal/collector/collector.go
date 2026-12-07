@@ -119,11 +119,11 @@ func (c *deviceObjectCollector) run(ctx context.Context) {
 	ticker := time.NewTicker(c.interval)
 	defer ticker.Stop()
 
-	c.collect(ctx)
+	c.poll(ctx)
 	for {
 		select {
 		case <-ticker.C:
-			c.collect(ctx)
+			c.poll(ctx)
 		case <-ctx.Done():
 			return
 		}
@@ -153,7 +153,7 @@ func (c *deviceObjectCollector) Collect(ch chan<- prometheus.Metric) {
 	}
 }
 
-func (c *deviceObjectCollector) collect(ctx context.Context) {
+func (c *deviceObjectCollector) poll(ctx context.Context) {
 	for _, deviceObject := range c.targets {
 		if ctx.Err() != nil {
 			return

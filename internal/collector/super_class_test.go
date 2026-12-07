@@ -39,8 +39,8 @@ func TestDeviceObjectMetricsAcrossClasses(t *testing.T) {
 	)
 	registry := prometheus.NewPedanticRegistry()
 	registry.MustRegister(gas, wattHour)
-	gas.collect(t.Context())
-	wattHour.collect(t.Context())
+	gas.poll(t.Context())
+	wattHour.poll(t.Context())
 
 	const want = `
 # HELP echonetlite_device_fault_status Fault status. values={"65":"Fault occurred.","66":"No fault has occurred."} EPC=0x88

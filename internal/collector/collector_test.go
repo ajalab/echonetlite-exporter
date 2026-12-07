@@ -30,8 +30,8 @@ func TestCollectorsPublishSuccessInSameRegistry(t *testing.T) {
 	)
 	registry := prometheus.NewPedanticRegistry()
 	registry.MustRegister(gasCollector, wattHourCollector)
-	gasCollector.collect(t.Context())
-	wattHourCollector.collect(t.Context())
+	gasCollector.poll(t.Context())
+	wattHourCollector.poll(t.Context())
 
 	const want = `
 # HELP echonetlite_collector_success Whether the last collection was successful (1 for success, 0 for failure).
@@ -80,7 +80,7 @@ func TestCollectorRetainsFailedReadAndReplacesSuccessfulRead(t *testing.T) {
 # HELP test_reading Test reading.
 # TYPE test_reading gauge
 `
-	c.collect(t.Context())
+	c.poll(t.Context())
 	want := headers + `
 echonetlite_collector_success{eoj="027201",host="192.0.2.10"} 1
 echonetlite_collector_success{eoj="027202",host="192.0.2.10"} 1
@@ -93,7 +93,7 @@ test_reading{eoj="027202",host="192.0.2.10"} 42
 
 	firstErr = errors.New("read failed")
 	*secondValue = 45
-	c.collect(t.Context())
+	c.poll(t.Context())
 	want = headers + `
 echonetlite_collector_success{eoj="027201",host="192.0.2.10"} 0
 echonetlite_collector_success{eoj="027202",host="192.0.2.10"} 1
@@ -105,7 +105,7 @@ test_reading{eoj="027202",host="192.0.2.10"} 45
 	}
 
 	firstValue, firstErr = nil, nil
-	c.collect(t.Context())
+	c.poll(t.Context())
 	want = headers + `
 echonetlite_collector_success{eoj="027201",host="192.0.2.10"} 1
 echonetlite_collector_success{eoj="027202",host="192.0.2.10"} 1

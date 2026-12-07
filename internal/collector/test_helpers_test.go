@@ -14,7 +14,7 @@ import (
 
 type testCollector interface {
 	prometheus.Collector
-	collect(context.Context)
+	poll(context.Context)
 	metricDescriptors() []metricDescriptor
 }
 
@@ -35,7 +35,7 @@ func assertPublishedMetrics[T any, C testCollector](
 	c := build(func(context.Context, string, echonetlite.EOJ) (*T, error) {
 		return reading, nil
 	}, time.Second, []echonetlite.DeviceObject{deviceObject})
-	c.collect(t.Context())
+	c.poll(t.Context())
 
 	wantDeviceObjectMetrics := fmt.Sprintf(`
 # HELP echonetlite_collector_success Whether the last collection was successful (1 for success, 0 for failure).
