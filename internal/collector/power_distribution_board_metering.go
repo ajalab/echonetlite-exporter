@@ -9,7 +9,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 )
 
-// PowerDistributionBoardMeteringCollector collects and publishes metrics for its ECHONET Lite device class.
+// PowerDistributionBoardMeteringCollector collects and publishes metrics for its ECHONET Lite class.
 type PowerDistributionBoardMeteringCollector struct {
 	*collector
 }
@@ -35,8 +35,8 @@ func NewPowerDistributionBoardMeteringCollector(
 		"Measured cumulative amount of electric power consumption list (simplex)",
 		labels,
 	)
-	const deviceClassName = "power_distribution_board_metering"
-	prefix := "echonetlite_" + deviceClassName + "_"
+	const classShortName = "power_distribution_board_metering"
+	prefix := "echonetlite_" + classShortName + "_"
 	masterRatedCapacity := newPropertyMetricDescriptor(0xB0, "masterRatedCapacity", "amperes", gaugeReading,
 		prefix+"master_rated_capacity_amperes", "Master rated capacity", deviceLabels)
 	numberOfMeasurementChannelsSimplex := newPropertyMetricDescriptor(0xB1, "numberOfMeasurementChannelsSimplex", "", gaugeReading,
@@ -84,7 +84,7 @@ func NewPowerDistributionBoardMeteringCollector(
 			prefix+"measurement_channel"+channel+"_amperes", help, phaseLabels)
 		descs = append(descs, channelEnergy[i], channelCurrent[i])
 	}
-	superClass := newSuperClassMetrics(deviceClassName)
+	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &PowerDistributionBoardMeteringCollector{
 		collector: newCollector(interval, targets, descs, get,

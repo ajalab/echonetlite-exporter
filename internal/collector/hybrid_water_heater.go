@@ -8,7 +8,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 )
 
-// HybridWaterHeaterCollector collects and publishes metrics for its ECHONET Lite device class.
+// HybridWaterHeaterCollector collects and publishes metrics for its ECHONET Lite class.
 type HybridWaterHeaterCollector struct {
 	*collector
 }
@@ -62,8 +62,8 @@ func NewHybridWaterHeaterCollector(
 		"Tank capacity",
 		deviceLabels,
 	)
-	const deviceClassName = "hybrid_water_heater"
-	prefix := "echonetlite_" + deviceClassName + "_"
+	const classShortName = "hybrid_water_heater"
+	prefix := "echonetlite_" + classShortName + "_"
 	automaticWaterHeating := newPropertyMetricDescriptorWithValues(0xB0, "automaticWaterHeating",
 		prefix+"automatic_water_heating", "Automatic water heating setting", `{"65":"Automatic water heating","66":"Manual water heating","67":"Water heating manual stop"}`)
 	hotWaterSupplyModeForAuxiliaryHeatSourceMachine := newPropertyMetricDescriptorWithValues(0xB6, "hotWaterSupplyModeForAuxiliaryHeatSourceMachine",
@@ -75,7 +75,7 @@ func NewHybridWaterHeaterCollector(
 		automaticWaterHeating,
 		hotWaterSupplyModeForAuxiliaryHeatSourceMachine, heaterModeForAuxiliaryHeatSourceMachine,
 	}
-	superClass := newSuperClassMetrics(deviceClassName)
+	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &HybridWaterHeaterCollector{
 		collector: newCollector(interval, targets, descs, get,

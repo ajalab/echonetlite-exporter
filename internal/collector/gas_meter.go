@@ -8,7 +8,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 )
 
-// GasMeterCollector collects and publishes metrics for its ECHONET Lite device class.
+// GasMeterCollector collects and publishes metrics for its ECHONET Lite class.
 type GasMeterCollector struct {
 	*collector
 }

@@ -8,7 +8,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 )
 
-// MultipleInputPCSCollector collects and publishes metrics for its ECHONET Lite device class.
+// MultipleInputPCSCollector collects and publishes metrics for its ECHONET Lite class.
 type MultipleInputPCSCollector struct {
 	*collector
 }
@@ -40,15 +40,15 @@ func NewMultipleInputPCSCollector(
 		"Measured cumulative amount of electric energy (reverse direction)",
 		deviceLabels,
 	)
-	const deviceClassName = "multiple_input_pcs"
-	prefix := "echonetlite_" + deviceClassName + "_"
+	const classShortName = "multiple_input_pcs"
+	prefix := "echonetlite_" + classShortName + "_"
 	powerSystemInterconnectionStatus := newPropertyMetricDescriptorWithValues(0xD0, "powerSystemInterconnectionStatus",
 		prefix+"power_system_interconnection_status", "System interconnection status", `{"0":"System-interconnected type (reverse power flow acceptable)","1":"Independent type","2":"System-interconnected type (reverse power flow not acceptable)"}`)
 	descs := []metricDescriptor{
 		power, normalEnergy, reverseEnergy,
 		powerSystemInterconnectionStatus,
 	}
-	superClass := newSuperClassMetrics(deviceClassName)
+	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &MultipleInputPCSCollector{
 		collector: newCollector(interval, targets, descs, get,

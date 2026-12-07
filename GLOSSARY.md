@@ -2,7 +2,7 @@
 
 This glossary defines terms used in the ECHONET Lite Specification Version 1.14 and the Machine Readable Appendix (MRA).
 
-<!-- Scope policy: Do not include information about individual device classes, including class names, codes, properties, and examples. -->
+<!-- Scope policy: Do not include information about individual classes, including class names, codes, properties, and examples. -->
 
 ## Device
 

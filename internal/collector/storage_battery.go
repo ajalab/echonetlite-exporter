@@ -8,7 +8,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 )
 
-// StorageBatteryCollector collects and publishes metrics for its ECHONET Lite device class.
+// StorageBatteryCollector collects and publishes metrics for its ECHONET Lite class.
 type StorageBatteryCollector struct {
 	*collector
 }
@@ -48,8 +48,8 @@ func NewStorageBatteryCollector(
 		deviceLabels,
 	)
 	boundsLabels := []string{"host", "eoj", "bound"}
-	const deviceClassName = "storage_battery"
-	prefix := "echonetlite_" + deviceClassName + "_"
+	const classShortName = "storage_battery"
+	prefix := "echonetlite_" + classShortName + "_"
 	acEffectiveChargingCapacity := newPropertyMetricDescriptor(0xA0, "acEffectiveChargingCapacity", "joules", gaugeReading,
 		prefix+"ac_effective_charging_capacity_joules", "AC effective capacity (charging)", deviceLabels)
 	acEffectiveDischargingCapacity := newPropertyMetricDescriptor(0xA1, "acEffectiveDischargingCapacity", "joules", gaugeReading,
@@ -143,7 +143,7 @@ func NewStorageBatteryCollector(
 		minimumAndMaximumChargingCurrentAtIndependent, minimumAndMaximumDischargingCurrentAtIndependent, remainingCapacity1, remainingCapacity2, remainingCapacity3,
 		batteryHealthState,
 	}
-	superClass := newSuperClassMetrics(deviceClassName)
+	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &StorageBatteryCollector{
 		collector: newCollector(interval, targets, descs, get,

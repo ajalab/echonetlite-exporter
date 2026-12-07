@@ -8,7 +8,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 )
 
-// InstantaneousWaterHeaterCollector collects and publishes metrics for its ECHONET Lite device class.
+// InstantaneousWaterHeaterCollector collects and publishes metrics for its ECHONET Lite class.
 type InstantaneousWaterHeaterCollector struct {
 	*collector
 }
@@ -75,8 +75,8 @@ func NewInstantaneousWaterHeaterCollector(
 		"Bath operation status monitor",
 		`{"65":"Supplying hot water","66":"Stopped","67":"Keeping bath temperature"}`,
 	)
-	const deviceClassName = "instantaneous_water_heater"
-	prefix := "echonetlite_" + deviceClassName + "_"
+	const classShortName = "instantaneous_water_heater"
+	prefix := "echonetlite_" + classShortName + "_"
 	hotWaterWarmerSetting := newPropertyMetricDescriptorWithValues(0xD2, "hotWaterWarmerSetting",
 		prefix+"hot_water_warmer_setting", "Hot water warmer setting", `{"65":"Hot water warmer operation","66":"Hot water warmer operation resetting"}`)
 	remainingAutomaticOperationTime := newPropertyMetricDescriptor(0xDB, "remainingAutomaticOperationTime", "seconds", gaugeReading,
@@ -99,7 +99,7 @@ func NewInstantaneousWaterHeaterCollector(
 		remainingAutomaticOperationTime, targetBathAdditionalBoilupOperation, bathHotWaterAddition, bathLukewarmWaterFunction, bathWaterVolume1,
 		bathroomPriority, bathWaterVolume3,
 	}
-	superClass := newSuperClassMetrics(deviceClassName)
+	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &InstantaneousWaterHeaterCollector{
 		collector: newCollector(interval, targets, descs, get,

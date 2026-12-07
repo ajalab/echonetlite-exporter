@@ -8,7 +8,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 )
 
-// WaterFlowMeterCollector collects and publishes metrics for its ECHONET Lite device class.
+// WaterFlowMeterCollector collects and publishes metrics for its ECHONET Lite class.
 type WaterFlowMeterCollector struct {
 	*collector
 }
@@ -26,8 +26,8 @@ func NewWaterFlowMeterCollector(
 		"Measured cumulative amount of flowing water",
 		deviceLabels,
 	)
-	const deviceClassName = "water_flow_meter"
-	prefix := "echonetlite_" + deviceClassName + "_"
+	const classShortName = "water_flow_meter"
+	prefix := "echonetlite_" + classShortName + "_"
 	abnormalDetection := newPropertyMetricDescriptorWithValues(0xE3, "abnormalDetection",
 		prefix+"abnormal_detection", "Detection of abnormal value in metering data", `{"65":"Detected","66":"Not detected"}`)
 	securityDataInformation := newPropertyMetricDescriptor(0xE4, "securityDataInformation", "", gaugeReading,
@@ -37,7 +37,7 @@ func NewWaterFlowMeterCollector(
 		abnormalDetection,
 		securityDataInformation,
 	}
-	superClass := newSuperClassMetrics(deviceClassName)
+	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &WaterFlowMeterCollector{
 		collector: newCollector(interval, targets, descs, get,

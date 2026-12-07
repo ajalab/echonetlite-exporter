@@ -8,7 +8,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 )
 
-// WattHourMeterCollector collects and publishes metrics for its ECHONET Lite device class.
+// WattHourMeterCollector collects and publishes metrics for its ECHONET Lite class.
 type WattHourMeterCollector struct {
 	*collector
 }

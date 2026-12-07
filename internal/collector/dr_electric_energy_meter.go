@@ -8,7 +8,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 )
 
-// DRElectricEnergyMeterCollector collects and publishes metrics for its ECHONET Lite device class.
+// DRElectricEnergyMeterCollector collects and publishes metrics for its ECHONET Lite class.
 type DRElectricEnergyMeterCollector struct {
 	*collector
 }
@@ -54,15 +54,15 @@ func NewDRElectricEnergyMeterCollector(
 		"Measured cumulative amounts of electric energy (output during a power outage)",
 		deviceLabels,
 	)
-	const deviceClassName = "dr_electric_energy_meter"
-	prefix := "echonetlite_" + deviceClassName + "_"
+	const classShortName = "dr_electric_energy_meter"
+	prefix := "echonetlite_" + classShortName + "_"
 	timeSynchronizationStatus := newPropertyMetricDescriptorWithValues(0xDB, "timeSynchronizationStatus",
 		prefix+"time_synchronization_status", "Time synchronization status", `{"0":"no time synchronization","1":"time synchronization successful","2":"time synchronization failed","255":"time synchronization function not implemented"}`)
 	descs := []metricDescriptor{
 		acPower, independentPower, inputEnergy, outputEnergy, independentEnergy,
 		timeSynchronizationStatus,
 	}
-	superClass := newSuperClassMetrics(deviceClassName)
+	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &DRElectricEnergyMeterCollector{
 		collector: newCollector(interval, targets, descs, get,

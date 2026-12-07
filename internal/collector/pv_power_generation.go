@@ -8,7 +8,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 )
 
-// PVPowerGenerationCollector collects and publishes metrics for its ECHONET Lite device class.
+// PVPowerGenerationCollector collects and publishes metrics for its ECHONET Lite class.
 type PVPowerGenerationCollector struct {
 	*collector
 }
@@ -33,8 +33,8 @@ func NewPVPowerGenerationCollector(
 		"Measured cumulative amount of electric energy generated",
 		deviceLabels,
 	)
-	const deviceClassName = "pv_power_generation"
-	prefix := "echonetlite_" + deviceClassName + "_"
+	const classShortName = "pv_power_generation"
+	prefix := "echonetlite_" + classShortName + "_"
 	outputPowerControl1 := newPropertyMetricDescriptor(0xA0, "outputPowerControl1", "ratio", gaugeReading,
 		prefix+"output_power_control1_ratio", "Output power control setting 1", deviceLabels)
 	outputPowerControl2 := newPropertyMetricDescriptor(0xA1, "outputPowerControl2", "watts", gaugeReading,
@@ -66,7 +66,7 @@ func NewPVPowerGenerationCollector(
 		cumulativeElectricEnergySold, powerGenerationOutputLimit1, powerGenerationOutputLimit2, limitElectricEnergySold, ratedElectricPowerOfgeneration,
 		ratedElectricPowerOfgenerationIndependent,
 	}
-	superClass := newSuperClassMetrics(deviceClassName)
+	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &PVPowerGenerationCollector{
 		collector: newCollector(interval, targets, descs, get,

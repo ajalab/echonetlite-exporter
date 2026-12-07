@@ -43,7 +43,7 @@ echonetlite-exporter
 
 ### Common device properties
 
-Common metrics use the `echonetlite_device_` prefix and the labels `host`, `eoj`, and `device_class`. The `device_class` label uses the ECHONET Lite MRA `shortName` of the device class in `snake_case`, such as `gas_meter`. A device publishes a series for an optional property when a reading is available.
+Common metrics use the `echonetlite_device_` prefix and the labels `host`, `eoj`, and `class`. The `class` label uses the ECHONET Lite MRA `shortName` of the class in `snake_case`, such as `gas_meter`. A device publishes a series for an optional property when a reading is available.
 
 | Metric family | ECHONET Lite property (`shortName`) | EPC |
 | --- | --- | --- |
