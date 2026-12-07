@@ -1,5 +1,9 @@
 # AGENTS.md
 
+## Identifier naming
+
+- Use the full terms from the [ECHONET Lite glossary](GLOSSARY.md) when naming identifiers. For example, use `deviceObject` for “Device Object” in a Go variable name.
+
 ## Device support
 
 - Implement ECHONET Lite class and property support in `internal/echonetlite`.
