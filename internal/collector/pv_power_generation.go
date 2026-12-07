@@ -19,14 +19,14 @@ func NewPVPowerGenerationCollector(
 	interval time.Duration,
 	targets []echonetlite.DeviceObject,
 ) *PVPowerGenerationCollector {
-	power := newPropertyMetricDescriptor(
+	instantaneousElectricPowerGeneration := newPropertyMetricDescriptor(
 		echonetlite.EPCInstantaneousElectricPowerGeneration,
 		"instantaneousElectricPowerGeneration", "watts", instantaneousReading,
 		"echonetlite_pv_power_generation_electric_power_generation_watts",
 		"Measured instantaneous amount of electricity generated",
 		deviceObjectLabels,
 	)
-	energy := newPropertyMetricDescriptor(
+	cumulativeElectricEnergyOfGeneration := newPropertyMetricDescriptor(
 		echonetlite.EPCCumulativeElectricEnergyOfGeneration,
 		"cumulativeElectricEnergyOfGeneration", "joules", cumulativeReading,
 		"echonetlite_pv_power_generation_electric_energy_of_generation_joules_total",
@@ -60,7 +60,7 @@ func NewPVPowerGenerationCollector(
 	ratedElectricPowerOfgenerationIndependent := newPropertyMetricDescriptor(0xE9, "ratedElectricPowerOfgenerationIndependent", "watts", gaugeReading,
 		prefix+"rated_electric_power_ofgeneration_independent_watts", "Rated power generation output (Independent)", deviceObjectLabels)
 	descs := []metricDescriptor{
-		power, energy,
+		instantaneousElectricPowerGeneration, cumulativeElectricEnergyOfGeneration,
 		outputPowerControl1,
 		outputPowerControl2, upperLimitClip, approvedCapacity, powerSystemInterconnectionStatus, outputPowerRestraintStatus,
 		cumulativeElectricEnergySold, powerGenerationOutputLimit1, powerGenerationOutputLimit2, limitElectricEnergySold, ratedElectricPowerOfgeneration,
@@ -73,8 +73,8 @@ func NewPVPowerGenerationCollector(
 			func(deviceObject echonetlite.DeviceObject, reading *echonetlite.PVPowerGeneration) []prometheus.Metric {
 				host, eoj := deviceObject.Host(), deviceObject.EOJ().String()
 				metrics := []prometheus.Metric{
-					prometheus.MustNewConstMetric(power.desc, prometheus.GaugeValue, float64(reading.InstantaneousElectricPowerGeneration), host, eoj),
-					prometheus.MustNewConstMetric(energy.desc, prometheus.CounterValue, float64(reading.CumulativeElectricEnergyOfGeneration)*joulesPerWattHour, host, eoj),
+					prometheus.MustNewConstMetric(instantaneousElectricPowerGeneration.desc, prometheus.GaugeValue, float64(reading.InstantaneousElectricPowerGeneration), host, eoj),
+					prometheus.MustNewConstMetric(cumulativeElectricEnergyOfGeneration.desc, prometheus.CounterValue, float64(reading.CumulativeElectricEnergyOfGeneration)*joulesPerWattHour, host, eoj),
 				}
 
 				if value := reading.OutputPowerControl1; value != nil {

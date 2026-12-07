@@ -19,7 +19,7 @@ func NewWaterFlowMeterCollector(
 	interval time.Duration,
 	targets []echonetlite.DeviceObject,
 ) *WaterFlowMeterCollector {
-	flow := newPropertyMetricDescriptor(
+	cumulativeFlowingWater := newPropertyMetricDescriptor(
 		echonetlite.EPCCumulativeFlowingWater,
 		"cumulativeFlowingWater", "cubic_meters", cumulativeReading,
 		"echonetlite_water_flow_meter_flowing_water_cubic_meters_total",
@@ -33,7 +33,7 @@ func NewWaterFlowMeterCollector(
 	securityDataInformation := newPropertyMetricDescriptor(0xE4, "securityDataInformation", "", gaugeReading,
 		prefix+"security_data_information", "Security data information", deviceObjectLabels)
 	descs := []metricDescriptor{
-		flow,
+		cumulativeFlowingWater,
 		abnormalDetection,
 		securityDataInformation,
 	}
@@ -44,7 +44,7 @@ func NewWaterFlowMeterCollector(
 			func(deviceObject echonetlite.DeviceObject, reading *echonetlite.WaterFlowMeter) []prometheus.Metric {
 				host, eoj := deviceObject.Host(), deviceObject.EOJ().String()
 				metrics := []prometheus.Metric{
-					prometheus.MustNewConstMetric(flow.desc, prometheus.CounterValue, float64(reading.CumulativeFlowingWater)*reading.UnitForCumulativeFlowingWater, host, eoj),
+					prometheus.MustNewConstMetric(cumulativeFlowingWater.desc, prometheus.CounterValue, float64(reading.CumulativeFlowingWater)*reading.UnitForCumulativeFlowingWater, host, eoj),
 				}
 
 				if value := reading.AbnormalDetection; value != nil {

@@ -19,14 +19,14 @@ func NewWattHourMeterCollector(
 	interval time.Duration,
 	targets []echonetlite.DeviceObject,
 ) *WattHourMeterCollector {
-	energy := newPropertyMetricDescriptor(
+	cumulativeElectricEnergy := newPropertyMetricDescriptor(
 		echonetlite.EPCCumulativeElectricEnergy,
 		"cumulativeElectricEnergy", "joules", cumulativeReading,
 		"echonetlite_watt_hour_meter_electric_energy_joules_total",
 		"Cumulative amounts of electric energy measurement value",
 		deviceObjectLabels,
 	)
-	descs := []metricDescriptor{energy}
+	descs := []metricDescriptor{cumulativeElectricEnergy}
 	superClass := newSuperClassMetrics("watt_hour_meter")
 	descs = append(descs, superClass.descriptors()...)
 	return &WattHourMeterCollector{
@@ -34,7 +34,7 @@ func NewWattHourMeterCollector(
 			func(deviceObject echonetlite.DeviceObject, reading *echonetlite.WattHourMeter) []prometheus.Metric {
 				host, eoj := deviceObject.Host(), deviceObject.EOJ().String()
 				metrics := []prometheus.Metric{
-					prometheus.MustNewConstMetric(energy.desc, prometheus.CounterValue, float64(reading.CumulativeElectricEnergy)*reading.CumulativeAmountsOfElectricEnergyUnit*joulesPerKilowattHour, host, eoj),
+					prometheus.MustNewConstMetric(cumulativeElectricEnergy.desc, prometheus.CounterValue, float64(reading.CumulativeElectricEnergy)*reading.CumulativeAmountsOfElectricEnergyUnit*joulesPerKilowattHour, host, eoj),
 				}
 				return superClass.appendSamples(metrics, reading.SuperClass, host, eoj)
 			},

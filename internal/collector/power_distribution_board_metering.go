@@ -21,14 +21,14 @@ func NewPowerDistributionBoardMeteringCollector(
 	targets []echonetlite.DeviceObject,
 ) *PowerDistributionBoardMeteringCollector {
 	labels := []string{"host", "eoj", "channel"}
-	power := newPropertyMetricDescriptor(
+	instantaneousElectricPowerListSimplex := newPropertyMetricDescriptor(
 		echonetlite.EPCInstantaneousElectricPowerListSimplex,
 		"instantaneousElectricPowerListSimplex", "watts", instantaneousReading,
 		"echonetlite_power_distribution_board_metering_electric_power_list_simplex_watts",
 		"Measured instantaneous power consumption list (simplex)",
 		labels,
 	)
-	energy := newPropertyMetricDescriptor(
+	cumulativeElectricEnergyListSimplex := newPropertyMetricDescriptor(
 		echonetlite.EPCCumulativeElectricEnergyListSimplex,
 		"cumulativeElectricEnergyListSimplex", "joules", cumulativeReading,
 		"echonetlite_power_distribution_board_metering_electric_energy_list_simplex_joules_total",
@@ -53,24 +53,24 @@ func NewPowerDistributionBoardMeteringCollector(
 	channelPhaseLabels := []string{"host", "eoj", "channel", "phase"}
 	directionLabels := []string{"host", "eoj", "channel", "direction"}
 	voltageLabels := []string{"host", "eoj", "line_pair"}
-	currentSimplex := newPropertyMetricDescriptor(0xB5, "instantaneousCurrentListSimplex", "amperes", instantaneousReading,
+	instantaneousCurrentListSimplex := newPropertyMetricDescriptor(0xB5, "instantaneousCurrentListSimplex", "amperes", instantaneousReading,
 		prefix+"current_list_simplex_amperes", "Measured instantaneous current list (simplex)", channelPhaseLabels)
-	energyDuplex := newPropertyMetricDescriptor(0xBA, "cumulativeElectricEnergyListDuplex", "joules", cumulativeReading,
+	cumulativeElectricEnergyListDuplex := newPropertyMetricDescriptor(0xBA, "cumulativeElectricEnergyListDuplex", "joules", cumulativeReading,
 		prefix+"electric_energy_list_duplex_joules_total", "Measured cumulative amount of electric power consumption list (duplex)", directionLabels)
-	currentDuplex := newPropertyMetricDescriptor(0xBC, "instantaneousCurrentListDuplex", "amperes", instantaneousReading,
+	instantaneousCurrentListDuplex := newPropertyMetricDescriptor(0xBC, "instantaneousCurrentListDuplex", "amperes", instantaneousReading,
 		prefix+"current_list_duplex_amperes", "Measured instantaneous current list (duplex)", channelPhaseLabels)
-	powerDuplex := newPropertyMetricDescriptor(0xBE, "instantaneousElectricPowerListDuplex", "watts", instantaneousReading,
+	instantaneousElectricPowerListDuplex := newPropertyMetricDescriptor(0xBE, "instantaneousElectricPowerListDuplex", "watts", instantaneousReading,
 		prefix+"electric_power_list_duplex_watts", "Measured instantaneous power consumption list (duplex)", labels)
-	current := newPropertyMetricDescriptor(0xC7, "instantaneousCurrent", "amperes", instantaneousReading,
+	instantaneousCurrent := newPropertyMetricDescriptor(0xC7, "instantaneousCurrent", "amperes", instantaneousReading,
 		prefix+"current_amperes", "Measured instantaneous currents", phaseLabels)
-	voltage := newPropertyMetricDescriptor(0xC8, "instantaneousVoltage", "volts", instantaneousReading,
+	instantaneousVoltage := newPropertyMetricDescriptor(0xC8, "instantaneousVoltage", "volts", instantaneousReading,
 		prefix+"voltage_volts", "Measured instantaneous voltages", voltageLabels)
 	descs := []metricDescriptor{
-		power, energy,
+		instantaneousElectricPowerListSimplex, cumulativeElectricEnergyListSimplex,
 		masterRatedCapacity,
 		numberOfMeasurementChannelsSimplex, numberOfMeasurementChannelsDuplex, normalDirectionCumulativeElectricEnergy, reverseDirectionCumulativeElectricEnergy, instantaneousElectricPower,
-		currentSimplex, energyDuplex, currentDuplex, powerDuplex, current,
-		voltage,
+		instantaneousCurrentListSimplex, cumulativeElectricEnergyListDuplex, instantaneousCurrentListDuplex, instantaneousElectricPowerListDuplex, instantaneousCurrent,
+		instantaneousVoltage,
 	}
 	var channelEnergy, channelCurrent [32]metricDescriptor
 	for i := range channelEnergy {
@@ -95,7 +95,7 @@ func NewPowerDistributionBoardMeteringCollector(
 				for i, value := range powers.InstantaneousElectricPower {
 					if value != nil {
 						channel := strconv.Itoa(int(powers.StartChannel) + i)
-						metrics = append(metrics, prometheus.MustNewConstMetric(power.desc, prometheus.GaugeValue, float64(*value), host, eoj, channel))
+						metrics = append(metrics, prometheus.MustNewConstMetric(instantaneousElectricPowerListSimplex.desc, prometheus.GaugeValue, float64(*value), host, eoj, channel))
 					}
 				}
 				energies := reading.CumulativeElectricEnergyListSimplex
@@ -103,7 +103,7 @@ func NewPowerDistributionBoardMeteringCollector(
 				for i, value := range energies.ElectricEnergy {
 					if value != nil {
 						channel := strconv.Itoa(int(energies.StartChannel) + i)
-						metrics = append(metrics, prometheus.MustNewConstMetric(energy.desc, prometheus.CounterValue, float64(*value)*scale, host, eoj, channel))
+						metrics = append(metrics, prometheus.MustNewConstMetric(cumulativeElectricEnergyListSimplex.desc, prometheus.CounterValue, float64(*value)*scale, host, eoj, channel))
 					}
 				}
 
@@ -129,10 +129,10 @@ func NewPowerDistributionBoardMeteringCollector(
 					for i, value := range list.InstantaneousCurrent {
 						channel := strconv.Itoa(int(list.StartChannel) + i)
 						if value.RPhase != nil {
-							metrics = append(metrics, prometheus.MustNewConstMetric(currentSimplex.desc, prometheus.GaugeValue, float64(*value.RPhase)*0.1, host, eoj, channel, "r"))
+							metrics = append(metrics, prometheus.MustNewConstMetric(instantaneousCurrentListSimplex.desc, prometheus.GaugeValue, float64(*value.RPhase)*0.1, host, eoj, channel, "r"))
 						}
 						if value.TPhase != nil {
-							metrics = append(metrics, prometheus.MustNewConstMetric(currentSimplex.desc, prometheus.GaugeValue, float64(*value.TPhase)*0.1, host, eoj, channel, "t"))
+							metrics = append(metrics, prometheus.MustNewConstMetric(instantaneousCurrentListSimplex.desc, prometheus.GaugeValue, float64(*value.TPhase)*0.1, host, eoj, channel, "t"))
 						}
 					}
 				}
@@ -140,10 +140,10 @@ func NewPowerDistributionBoardMeteringCollector(
 					for i, value := range list.ElectricEnergy {
 						channel := strconv.Itoa(int(list.StartChannel) + i)
 						if value.NormalDirectionElectricEnergy != nil {
-							metrics = append(metrics, prometheus.MustNewConstMetric(energyDuplex.desc, prometheus.CounterValue, float64(*value.NormalDirectionElectricEnergy)*scale, host, eoj, channel, "forward"))
+							metrics = append(metrics, prometheus.MustNewConstMetric(cumulativeElectricEnergyListDuplex.desc, prometheus.CounterValue, float64(*value.NormalDirectionElectricEnergy)*scale, host, eoj, channel, "forward"))
 						}
 						if value.ReverseDirectionElectricEnergy != nil {
-							metrics = append(metrics, prometheus.MustNewConstMetric(energyDuplex.desc, prometheus.CounterValue, float64(*value.ReverseDirectionElectricEnergy)*scale, host, eoj, channel, "reverse"))
+							metrics = append(metrics, prometheus.MustNewConstMetric(cumulativeElectricEnergyListDuplex.desc, prometheus.CounterValue, float64(*value.ReverseDirectionElectricEnergy)*scale, host, eoj, channel, "reverse"))
 						}
 					}
 				}
@@ -151,10 +151,10 @@ func NewPowerDistributionBoardMeteringCollector(
 					for i, value := range list.InstantaneousCurrent {
 						channel := strconv.Itoa(int(list.StartChannel) + i)
 						if value.RPhase != nil {
-							metrics = append(metrics, prometheus.MustNewConstMetric(currentDuplex.desc, prometheus.GaugeValue, float64(*value.RPhase)*0.1, host, eoj, channel, "r"))
+							metrics = append(metrics, prometheus.MustNewConstMetric(instantaneousCurrentListDuplex.desc, prometheus.GaugeValue, float64(*value.RPhase)*0.1, host, eoj, channel, "r"))
 						}
 						if value.TPhase != nil {
-							metrics = append(metrics, prometheus.MustNewConstMetric(currentDuplex.desc, prometheus.GaugeValue, float64(*value.TPhase)*0.1, host, eoj, channel, "t"))
+							metrics = append(metrics, prometheus.MustNewConstMetric(instantaneousCurrentListDuplex.desc, prometheus.GaugeValue, float64(*value.TPhase)*0.1, host, eoj, channel, "t"))
 						}
 					}
 				}
@@ -162,24 +162,24 @@ func NewPowerDistributionBoardMeteringCollector(
 					for i, value := range list.InstantaneousElectricPower {
 						if value != nil {
 							channel := strconv.Itoa(int(list.StartChannel) + i)
-							metrics = append(metrics, prometheus.MustNewConstMetric(powerDuplex.desc, prometheus.GaugeValue, float64(*value), host, eoj, channel))
+							metrics = append(metrics, prometheus.MustNewConstMetric(instantaneousElectricPowerListDuplex.desc, prometheus.GaugeValue, float64(*value), host, eoj, channel))
 						}
 					}
 				}
 				if value := reading.InstantaneousCurrent; value != nil {
 					if value.RPhase != nil {
-						metrics = append(metrics, prometheus.MustNewConstMetric(current.desc, prometheus.GaugeValue, float64(*value.RPhase)*0.1, host, eoj, "r"))
+						metrics = append(metrics, prometheus.MustNewConstMetric(instantaneousCurrent.desc, prometheus.GaugeValue, float64(*value.RPhase)*0.1, host, eoj, "r"))
 					}
 					if value.TPhase != nil {
-						metrics = append(metrics, prometheus.MustNewConstMetric(current.desc, prometheus.GaugeValue, float64(*value.TPhase)*0.1, host, eoj, "t"))
+						metrics = append(metrics, prometheus.MustNewConstMetric(instantaneousCurrent.desc, prometheus.GaugeValue, float64(*value.TPhase)*0.1, host, eoj, "t"))
 					}
 				}
 				if value := reading.InstantaneousVoltage; value != nil {
 					if value.RS != nil {
-						metrics = append(metrics, prometheus.MustNewConstMetric(voltage.desc, prometheus.GaugeValue, float64(*value.RS)*0.1, host, eoj, "r_s"))
+						metrics = append(metrics, prometheus.MustNewConstMetric(instantaneousVoltage.desc, prometheus.GaugeValue, float64(*value.RS)*0.1, host, eoj, "r_s"))
 					}
 					if value.ST != nil {
-						metrics = append(metrics, prometheus.MustNewConstMetric(voltage.desc, prometheus.GaugeValue, float64(*value.ST)*0.1, host, eoj, "s_t"))
+						metrics = append(metrics, prometheus.MustNewConstMetric(instantaneousVoltage.desc, prometheus.GaugeValue, float64(*value.ST)*0.1, host, eoj, "s_t"))
 					}
 				}
 

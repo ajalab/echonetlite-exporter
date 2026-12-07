@@ -19,7 +19,7 @@ func NewHybridWaterHeaterCollector(
 	interval time.Duration,
 	targets []echonetlite.DeviceObject,
 ) *HybridWaterHeaterCollector {
-	solarLinkage := newPropertyMetricDescriptorWithValues(
+	linkageModeForSolarPowerGeneration := newPropertyMetricDescriptorWithValues(
 		echonetlite.EPCLinkageModeForSolarPowerGeneration,
 		"linkageModeForSolarPowerGeneration",
 		"echonetlite_hybrid_water_heater_linkage_mode_for_solar_power_generation",
@@ -27,21 +27,21 @@ func NewHybridWaterHeaterCollector(
 		`{"65":"Mode off","66":"Household consumption","67":"Prioritizing electricity sales","68":"Economic efficiency"}`,
 	)
 	const waterHeatingValues = `{"65":"Water is heating.","66":"Water is not heating."}`
-	waterHeating := newPropertyMetricDescriptorWithValues(
+	waterHeatingStatus := newPropertyMetricDescriptorWithValues(
 		echonetlite.EPCWaterHeatingStatus,
 		"waterHeatingStatus",
 		"echonetlite_hybrid_water_heater_water_heating_status",
 		"Water heating status",
 		waterHeatingValues,
 	)
-	heater := newPropertyMetricDescriptorWithValues(
+	heaterStatus := newPropertyMetricDescriptorWithValues(
 		echonetlite.EPCHeaterStatus,
 		"heaterStatus",
 		"echonetlite_hybrid_water_heater_heater_status",
 		"Heater status",
 		waterHeatingValues,
 	)
-	hotWaterSupply := newPropertyMetricDescriptorWithValues(
+	hotWaterSupplyStatus := newPropertyMetricDescriptorWithValues(
 		echonetlite.EPCHotWaterSupplyStatus,
 		"hotWaterSupplyStatus",
 		"echonetlite_hybrid_water_heater_hot_water_supply_status",
@@ -71,7 +71,7 @@ func NewHybridWaterHeaterCollector(
 	heaterModeForAuxiliaryHeatSourceMachine := newPropertyMetricDescriptorWithValues(0xB7, "heaterModeForAuxiliaryHeatSourceMachine",
 		prefix+"heater_mode_for_auxiliary_heat_source_machine", "Heater mode setting for auxiliary heat source machine.", `{"65":"Set","66":"No setting"}`)
 	descs := []metricDescriptor{
-		solarLinkage, waterHeating, heater, hotWaterSupply, remainingWater, tankCapacity,
+		linkageModeForSolarPowerGeneration, waterHeatingStatus, heaterStatus, hotWaterSupplyStatus, remainingWater, tankCapacity,
 		automaticWaterHeating,
 		hotWaterSupplyModeForAuxiliaryHeatSourceMachine, heaterModeForAuxiliaryHeatSourceMachine,
 	}
@@ -83,16 +83,16 @@ func NewHybridWaterHeaterCollector(
 				// TODO: Migrate these legacy 0/1 state metrics to ECHONET Lite numeric codes.
 				host, eoj := deviceObject.Host(), deviceObject.EOJ().String()
 				metrics := []prometheus.Metric{
-					prometheus.MustNewConstMetric(solarLinkage.desc, prometheus.GaugeValue, float64(reading.LinkageModeForSolarPowerGeneration), host, eoj),
+					prometheus.MustNewConstMetric(linkageModeForSolarPowerGeneration.desc, prometheus.GaugeValue, float64(reading.LinkageModeForSolarPowerGeneration), host, eoj),
 				}
 				if reading.WaterHeatingStatus != nil {
-					metrics = append(metrics, prometheus.MustNewConstMetric(waterHeating.desc, prometheus.GaugeValue, float64(*reading.WaterHeatingStatus), host, eoj))
+					metrics = append(metrics, prometheus.MustNewConstMetric(waterHeatingStatus.desc, prometheus.GaugeValue, float64(*reading.WaterHeatingStatus), host, eoj))
 				}
 				if reading.HeaterStatus != nil {
-					metrics = append(metrics, prometheus.MustNewConstMetric(heater.desc, prometheus.GaugeValue, float64(*reading.HeaterStatus), host, eoj))
+					metrics = append(metrics, prometheus.MustNewConstMetric(heaterStatus.desc, prometheus.GaugeValue, float64(*reading.HeaterStatus), host, eoj))
 				}
 				if reading.HotWaterSupplyStatus != nil {
-					metrics = append(metrics, prometheus.MustNewConstMetric(hotWaterSupply.desc, prometheus.GaugeValue, float64(*reading.HotWaterSupplyStatus), host, eoj))
+					metrics = append(metrics, prometheus.MustNewConstMetric(hotWaterSupplyStatus.desc, prometheus.GaugeValue, float64(*reading.HotWaterSupplyStatus), host, eoj))
 				}
 				if reading.RemainingWater != nil {
 					metrics = append(metrics, prometheus.MustNewConstMetric(remainingWater.desc, prometheus.GaugeValue, float64(*reading.RemainingWater)/1_000, host, eoj))

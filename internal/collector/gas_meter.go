@@ -19,14 +19,14 @@ func NewGasMeterCollector(
 	interval time.Duration,
 	targets []echonetlite.DeviceObject,
 ) *GasMeterCollector {
-	consumption := newPropertyMetricDescriptor(
+	cumulativeGasConsumption := newPropertyMetricDescriptor(
 		echonetlite.EPCCumulativeGasConsumption,
 		"cumulativeGasConsumption", "cubic_meters", cumulativeReading,
 		"echonetlite_gas_meter_gas_consumption_cubic_meters_total",
 		"Cumulative amount of gas consumption measurement value",
 		deviceObjectLabels,
 	)
-	descs := []metricDescriptor{consumption}
+	descs := []metricDescriptor{cumulativeGasConsumption}
 	superClass := newSuperClassMetrics("gas_meter")
 	descs = append(descs, superClass.descriptors()...)
 	return &GasMeterCollector{
@@ -34,7 +34,7 @@ func NewGasMeterCollector(
 			func(deviceObject echonetlite.DeviceObject, reading *echonetlite.GasMeter) []prometheus.Metric {
 				host, eoj := deviceObject.Host(), deviceObject.EOJ().String()
 				metrics := []prometheus.Metric{
-					prometheus.MustNewConstMetric(consumption.desc, prometheus.CounterValue, float64(reading.CumulativeGasConsumption)/1_000, host, eoj),
+					prometheus.MustNewConstMetric(cumulativeGasConsumption.desc, prometheus.CounterValue, float64(reading.CumulativeGasConsumption)/1_000, host, eoj),
 				}
 				return superClass.appendSamples(metrics, reading.SuperClass, host, eoj)
 			},
