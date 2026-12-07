@@ -33,6 +33,7 @@ func NewPVPowerGenerationCollector(
 		"Measured cumulative amount of electric energy generated",
 		deviceLabels,
 	)
+	const deviceClassName = "pv_power_generation"
 	prefix := "echonetlite_" + deviceClassName + "_"
 	outputPowerControl1 := newPropertyMetricDescriptor(0xA0, "outputPowerControl1", "ratio", gaugeReading,
 		prefix+"output_power_control1_ratio", "Output power control setting 1", deviceLabels)
@@ -65,7 +66,7 @@ func NewPVPowerGenerationCollector(
 		cumulativeElectricEnergySold, powerGenerationOutputLimit1, powerGenerationOutputLimit2, limitElectricEnergySold, ratedElectricPowerOfgeneration,
 		ratedElectricPowerOfgenerationIndependent,
 	}
-	superClass := newSuperClassMetrics("pv_power_generation")
+	superClass := newSuperClassMetrics(deviceClassName)
 	descs = append(descs, superClass.descriptors()...)
 	return &PVPowerGenerationCollector{
 		collector: newCollector(interval, targets, descs, get,

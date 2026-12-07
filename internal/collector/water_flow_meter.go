@@ -26,6 +26,7 @@ func NewWaterFlowMeterCollector(
 		"Measured cumulative amount of flowing water",
 		deviceLabels,
 	)
+	const deviceClassName = "water_flow_meter"
 	prefix := "echonetlite_" + deviceClassName + "_"
 	abnormalDetection := newPropertyMetricDescriptorWithValues(0xE3, "abnormalDetection",
 		prefix+"abnormal_detection", "Detection of abnormal value in metering data", `{"65":"Detected","66":"Not detected"}`)
@@ -36,7 +37,7 @@ func NewWaterFlowMeterCollector(
 		abnormalDetection,
 		securityDataInformation,
 	}
-	superClass := newSuperClassMetrics("water_flow_meter")
+	superClass := newSuperClassMetrics(deviceClassName)
 	descs = append(descs, superClass.descriptors()...)
 	return &WaterFlowMeterCollector{
 		collector: newCollector(interval, targets, descs, get,

@@ -35,6 +35,7 @@ func NewPowerDistributionBoardMeteringCollector(
 		"Measured cumulative amount of electric power consumption list (simplex)",
 		labels,
 	)
+	const deviceClassName = "power_distribution_board_metering"
 	prefix := "echonetlite_" + deviceClassName + "_"
 	masterRatedCapacity := newPropertyMetricDescriptor(0xB0, "masterRatedCapacity", "amperes", gaugeReading,
 		prefix+"master_rated_capacity_amperes", "Master rated capacity", deviceLabels)
@@ -83,7 +84,7 @@ func NewPowerDistributionBoardMeteringCollector(
 			prefix+"measurement_channel"+channel+"_amperes", help, phaseLabels)
 		descs = append(descs, channelEnergy[i], channelCurrent[i])
 	}
-	superClass := newSuperClassMetrics("power_distribution_board_metering")
+	superClass := newSuperClassMetrics(deviceClassName)
 	descs = append(descs, superClass.descriptors()...)
 	return &PowerDistributionBoardMeteringCollector{
 		collector: newCollector(interval, targets, descs, get,
