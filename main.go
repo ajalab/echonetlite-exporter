@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"syscall"
 	"time"
 
@@ -124,6 +125,8 @@ func main() {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
+	info, _ := debug.ReadBuildInfo()
+	prometheus.MustRegister(collector.NewBuildInfoCollector(info))
 	http.Handle("/metrics", promhttp.Handler())
 	server := &http.Server{Addr: *webListenAddr}
 

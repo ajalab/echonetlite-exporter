@@ -58,7 +58,7 @@ func (c *GasMeterClient) Get(ctx context.Context, host string, eoj EOJ) (*GasMet
 		maps.Copy(monitoringValues, additional)
 	}
 
-	reading.SuperClass, err = decodeSuperClass(monitoringValues)
+	reading.SuperClass, err = read.decodeSuperClass(ctx, monitoringValues, monitoringRequired)
 	if err != nil {
 		return nil, err
 	}

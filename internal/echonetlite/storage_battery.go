@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"maps"
+	"slices"
 	"time"
 )
 
@@ -42,7 +43,8 @@ func (s *StorageBatteryClient) Get(ctx context.Context, host string, eoj EOJ) (*
 	release := protocol.Release
 
 	// Storage battery AIF §3.2.1, property group 1: status and remaining capacity.
-	status := append([]uint8{0xDA}, supportedEPCs(supported, 0xE2, 0xE3, 0xE4)...)
+	status := []uint8{0xDA}
+	remainingCapacity := supportedEPCs(supported, 0xE2, 0xE3, 0xE4)
 	if release >= 'D' {
 		status = append(status, 0xCF)
 	}
@@ -55,9 +57,13 @@ func (s *StorageBatteryClient) Get(ctx context.Context, host string, eoj EOJ) (*
 	if release < 'D' {
 		individual = append(individual, supportedEPCs(supported, 0xCF)...)
 	}
-	monitoringValues, err := read.required(ctx, statusRequired...)
+	monitoringValues, err := read.group(ctx, statusRequired, remainingCapacity)
 	if err != nil {
 		return nil, err
+	}
+	// Appendix §3.3.17 requires at least one of the three remaining capacity properties.
+	if len(monitoringValues[0xE2]) == 0 && len(monitoringValues[0xE3]) == 0 && len(monitoringValues[0xE4]) == 0 {
+		return nil, fmt.Errorf("missing remaining capacity reading (EPC 0xE2, 0xE3, or 0xE4 required)")
 	}
 
 	// Storage battery AIF §3.2.1, property group 2: AC energy and interconnection.
@@ -137,11 +143,14 @@ func (s *StorageBatteryClient) Get(ctx context.Context, host string, eoj EOJ) (*
 	}
 	maps.Copy(monitoringValues, initialValues)
 
-	reading.SuperClass, err = decodeSuperClass(monitoringValues)
+	reading.SuperClass, err = read.decodeSuperClass(ctx, monitoringValues, statusRequired)
 	if err != nil {
 		return nil, err
 	}
 
+	// A remaining capacity value must decode when returned, just like the
+	// unconditionally required properties.
+	required := slices.Concat(statusRequired, energy, capacity, remainingCapacity)
 	for _, field := range []struct {
 		epc      uint8
 		min, max uint8
@@ -164,31 +173,32 @@ func (s *StorageBatteryClient) Get(ctx context.Context, host string, eoj EOJ) (*
 		}
 		value, err := decodeByte(edt, field.min, field.max)
 		if err != nil {
-			return nil, fmt.Errorf("EPC 0x%02X: %w", field.epc, err)
+			if err := read.propertyDecodeError(ctx, field.epc, err, required); err != nil {
+				return nil, err
+			}
+			continue
 		}
 		*field.dest = &value
 	}
-	if edt := monitoringValues[0xCF]; len(edt) != 0 {
-		if len(edt) != 1 {
-			return nil, fmt.Errorf("EPC 0xCF: expected 1 byte, got %d", len(edt))
+	for _, field := range []struct {
+		epc  uint8
+		dest **uint8
+	}{
+		{0xCF, &reading.ActualOperationMode},
+		{0xDA, &reading.OperationMode},
+	} {
+		edt := monitoringValues[field.epc]
+		if len(edt) == 0 {
+			continue
 		}
-		switch edt[0] {
-		case 0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x48, 0x49:
-			reading.ActualOperationMode = &edt[0]
-		default:
-			return nil, fmt.Errorf("EPC 0xCF: invalid state code 0x%02X", edt[0])
+		value, err := decodeBatteryOperationMode(edt)
+		if err != nil {
+			if err := read.propertyDecodeError(ctx, field.epc, err, required); err != nil {
+				return nil, err
+			}
+			continue
 		}
-	}
-	if edt := monitoringValues[0xDA]; len(edt) != 0 {
-		if len(edt) != 1 {
-			return nil, fmt.Errorf("EPC 0xDA: expected 1 byte, got %d", len(edt))
-		}
-		switch edt[0] {
-		case 0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x48, 0x49:
-			reading.OperationMode = &edt[0]
-		default:
-			return nil, fmt.Errorf("EPC 0xDA: invalid state code 0x%02X", edt[0])
-		}
+		*field.dest = &value
 	}
 	for _, field := range []struct {
 		epc  uint8
@@ -204,11 +214,19 @@ func (s *StorageBatteryClient) Get(ctx context.Context, host string, eoj EOJ) (*
 			continue
 		}
 		if len(edt) != 2 {
-			return nil, fmt.Errorf("EPC 0x%02X: expected 2 bytes, got %d", field.epc, len(edt))
+			err := fmt.Errorf("expected 2 bytes, got %d", len(edt))
+			if err := read.propertyDecodeError(ctx, field.epc, err, required); err != nil {
+				return nil, err
+			}
+			continue
 		}
 		value := binary.BigEndian.Uint16(edt)
 		if value > field.max {
-			return nil, fmt.Errorf("EPC 0x%02X: value %d exceeds %d", field.epc, value, field.max)
+			err := fmt.Errorf("value %d exceeds %d", value, field.max)
+			if err := read.propertyDecodeError(ctx, field.epc, err, required); err != nil {
+				return nil, err
+			}
+			continue
 		}
 		*field.dest = &value
 	}
@@ -236,7 +254,10 @@ func (s *StorageBatteryClient) Get(ctx context.Context, host string, eoj EOJ) (*
 		}
 		value, err := decodeMeterValue(edt, field.max)
 		if err != nil {
-			return nil, fmt.Errorf("EPC 0x%02X: %w", field.epc, err)
+			if err := read.propertyDecodeError(ctx, field.epc, err, required); err != nil {
+				return nil, err
+			}
+			continue
 		}
 		*field.dest = &value
 	}
@@ -252,7 +273,8 @@ func (s *StorageBatteryClient) Get(ctx context.Context, host string, eoj EOJ) (*
 			continue
 		}
 		if len(edt) != 2 {
-			return nil, fmt.Errorf("EPC 0x%02X: expected 2 bytes, got %d", field.epc, len(edt))
+			read.warnInvalidOptionalProperty(ctx, field.epc, fmt.Errorf("expected 2 bytes, got %d", len(edt)))
+			continue
 		}
 		raw := binary.BigEndian.Uint16(edt)
 		if raw == 0x8000 || raw == 0x7FFF {
@@ -260,7 +282,6 @@ func (s *StorageBatteryClient) Get(ctx context.Context, host string, eoj EOJ) (*
 		}
 		*field.dest = new(int16(raw))
 	}
-	// The pair is encoded as the minimum followed by the maximum.
 	for _, field := range []struct {
 		epc  uint8
 		dest *[2]*uint16
@@ -274,21 +295,13 @@ func (s *StorageBatteryClient) Get(ctx context.Context, host string, eoj EOJ) (*
 		if len(edt) == 0 {
 			continue
 		}
-		if len(edt) != 4 {
-			return nil, fmt.Errorf("EPC 0x%02X: expected 4 bytes, got %d", field.epc, len(edt))
+		limits, err := decodeBatteryLimits(edt, 32766, 0xFFFF, binary.BigEndian.Uint16)
+		if err != nil {
+			read.warnInvalidOptionalProperty(ctx, field.epc, err)
+			continue
 		}
-		for i := range field.dest {
-			value := binary.BigEndian.Uint16(edt[2*i : 2*(i+1)])
-			if value == 0xFFFF {
-				continue
-			}
-			if value > 32766 {
-				return nil, fmt.Errorf("EPC 0x%02X: minimum or maximum out of range", field.epc)
-			}
-			field.dest[i] = &value
-		}
+		*field.dest = limits
 	}
-	// The pair is encoded as the minimum followed by the maximum.
 	for _, field := range []struct {
 		epc  uint8
 		dest *[2]*uint32
@@ -302,37 +315,60 @@ func (s *StorageBatteryClient) Get(ctx context.Context, host string, eoj EOJ) (*
 		if len(edt) == 0 {
 			continue
 		}
-		if len(edt) != 8 {
-			return nil, fmt.Errorf("EPC 0x%02X: expected 8 bytes, got %d", field.epc, len(edt))
-		}
-		for i := range field.dest {
-			value := binary.BigEndian.Uint32(edt[4*i : 4*(i+1)])
-			if value == 0xFFFFFFFF {
-				continue
+		limits, err := decodeBatteryLimits(edt, 999_999_999, 0xFFFFFFFF, binary.BigEndian.Uint32)
+		if err != nil {
+			if err := read.propertyDecodeError(ctx, field.epc, err, required); err != nil {
+				return nil, err
 			}
-			if value > 999_999_999 {
-				return nil, fmt.Errorf("EPC 0x%02X: minimum or maximum out of range", field.epc)
-			}
-			field.dest[i] = &value
+			continue
 		}
+		*field.dest = limits
 	}
 	if edt := monitoringValues[0xD3]; len(edt) != 0 {
 		if len(edt) != 4 {
-			return nil, fmt.Errorf("EPC 0xD3: expected 4 bytes, got %d", len(edt))
-		}
-		raw := binary.BigEndian.Uint32(edt)
-		if raw != 0x80000000 && raw != 0x7FFFFFFF {
+			read.warnInvalidOptionalProperty(ctx, 0xD3, fmt.Errorf("expected 4 bytes, got %d", len(edt)))
+		} else if raw := binary.BigEndian.Uint32(edt); raw != 0x80000000 && raw != 0x7FFFFFFF {
 			value := int32(raw)
 			if value < -999_999_999 || value > 999_999_999 {
-				return nil, fmt.Errorf("EPC 0xD3: electric power out of range: %d", value)
+				read.warnInvalidOptionalProperty(ctx, 0xD3, fmt.Errorf("electric power out of range: %d", value))
+			} else {
+				reading.InstantaneousChargingAndDischargingElectricPower = &value
 			}
-			reading.InstantaneousChargingAndDischargingElectricPower = &value
 		}
 	}
-	if reading.RemainingCapacity1 == nil && reading.RemainingCapacity2 == nil && reading.RemainingCapacity3 == nil {
-		return nil, fmt.Errorf("Get property map lacks a remaining capacity property (EPC 0xE2, 0xE3, or 0xE4)")
-	}
 	return reading, nil
+}
+
+func decodeBatteryOperationMode(edt []byte) (uint8, error) {
+	if len(edt) != 1 {
+		return 0, fmt.Errorf("expected 1 byte, got %d", len(edt))
+	}
+	switch edt[0] {
+	case 0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x48, 0x49:
+		return edt[0], nil
+	default:
+		return 0, fmt.Errorf("invalid state code 0x%02X", edt[0])
+	}
+}
+
+// The pair is encoded as the minimum followed by the maximum.
+func decodeBatteryLimits[T uint16 | uint32](edt []byte, max, noData T, decode func([]byte) T) ([2]*T, error) {
+	var limits [2]*T
+	width := binary.Size(max)
+	if len(edt) != len(limits)*width {
+		return limits, fmt.Errorf("expected %d bytes, got %d", len(limits)*width, len(edt))
+	}
+	for i := range limits {
+		value := decode(edt[i*width : (i+1)*width])
+		if value == noData {
+			continue
+		}
+		if value > max {
+			return [2]*T{}, fmt.Errorf("minimum or maximum out of range: %d", value)
+		}
+		limits[i] = &value
+	}
+	return limits, nil
 }
 
 type StorageBattery struct {

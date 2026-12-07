@@ -109,16 +109,18 @@ func (p *PowerDistributionBoardMeteringClient) Get(ctx context.Context, host str
 	if edt := values[EPCCumulativeElectricEnergyListSimplex]; len(edt) != 0 {
 		start, entries, err := decodeChannelList(edt, noEnergyData, decodeChannelEnergy)
 		if err != nil {
-			return nil, fmt.Errorf("cumulativeElectricEnergyListSimplex (EPC 0xB3): %w", err)
+			read.warnInvalidOptionalProperty(ctx, EPCCumulativeElectricEnergyListSimplex, err)
+		} else {
+			reading.CumulativeElectricEnergyListSimplex = CumulativeElectricEnergyListSimplex{StartChannel: start, ElectricEnergy: entries}
 		}
-		reading.CumulativeElectricEnergyListSimplex = CumulativeElectricEnergyListSimplex{StartChannel: start, ElectricEnergy: entries}
 	}
 	if edt := values[EPCInstantaneousElectricPowerListSimplex]; len(edt) != 0 {
 		start, entries, err := decodeChannelList(edt, noPowerData, decodeElectricPower)
 		if err != nil {
-			return nil, fmt.Errorf("instantaneousElectricPowerListSimplex (EPC 0xB7): %w", err)
+			read.warnInvalidOptionalProperty(ctx, EPCInstantaneousElectricPowerListSimplex, err)
+		} else {
+			reading.InstantaneousElectricPowerListSimplex = InstantaneousElectricPowerListSimplex{StartChannel: start, InstantaneousElectricPower: entries}
 		}
-		reading.InstantaneousElectricPowerListSimplex = InstantaneousElectricPowerListSimplex{StartChannel: start, InstantaneousElectricPower: entries}
 	}
 
 	monitoringRequired, monitoringOptional := superClassEPCs(supported, nil, 0xC0, 0xC1)
@@ -147,7 +149,7 @@ func (p *PowerDistributionBoardMeteringClient) Get(ctx context.Context, host str
 		maps.Copy(monitoringValues, additional)
 	}
 
-	reading.SuperClass, err = decodeSuperClass(monitoringValues)
+	reading.SuperClass, err = read.decodeSuperClass(ctx, monitoringValues, monitoringRequired)
 	if err != nil {
 		return nil, err
 	}
@@ -168,7 +170,8 @@ func (p *PowerDistributionBoardMeteringClient) Get(ctx context.Context, host str
 		}
 		value, err := decodeByte(edt, field.min, field.max)
 		if err != nil {
-			return nil, fmt.Errorf("EPC 0x%02X: %w", field.epc, err)
+			read.warnInvalidOptionalProperty(ctx, field.epc, err)
+			continue
 		}
 		*field.dest = &value
 	}
@@ -192,53 +195,60 @@ func (p *PowerDistributionBoardMeteringClient) Get(ctx context.Context, host str
 	if edt := monitoringValues[0xB5]; len(edt) != 0 {
 		value, err := decodeBoardCurrentList(edt)
 		if err != nil {
-			return nil, fmt.Errorf("EPC 0xB5: %w", err)
+			read.warnInvalidOptionalProperty(ctx, 0xB5, err)
+		} else {
+			reading.InstantaneousCurrentListSimplex = &value
 		}
-		reading.InstantaneousCurrentListSimplex = &value
 	}
 	if edt := monitoringValues[0xBA]; len(edt) != 0 {
 		value, err := decodeBoardEnergyListDuplex(edt)
 		if err != nil {
-			return nil, fmt.Errorf("EPC 0xBA: %w", err)
+			read.warnInvalidOptionalProperty(ctx, 0xBA, err)
+		} else {
+			reading.CumulativeElectricEnergyListDuplex = &value
 		}
-		reading.CumulativeElectricEnergyListDuplex = &value
 	}
 	if edt := monitoringValues[0xBC]; len(edt) != 0 {
 		value, err := decodeBoardCurrentList(edt)
 		if err != nil {
-			return nil, fmt.Errorf("EPC 0xBC: %w", err)
+			read.warnInvalidOptionalProperty(ctx, 0xBC, err)
+		} else {
+			reading.InstantaneousCurrentListDuplex = &value
 		}
-		reading.InstantaneousCurrentListDuplex = &value
 	}
 	if edt := monitoringValues[0xBE]; len(edt) != 0 {
 		start, values, err := decodeChannelList(edt, noPowerData, decodeElectricPower)
 		if err != nil {
-			return nil, fmt.Errorf("EPC 0xBE: %w", err)
-		}
-		reading.InstantaneousElectricPowerListDuplex = &InstantaneousElectricPowerListDuplex{
-			StartChannel: start, InstantaneousElectricPower: values,
+			read.warnInvalidOptionalProperty(ctx, 0xBE, err)
+		} else {
+			reading.InstantaneousElectricPowerListDuplex = &InstantaneousElectricPowerListDuplex{
+				StartChannel: start, InstantaneousElectricPower: values,
+			}
 		}
 	}
 	if edt := monitoringValues[0xC6]; len(edt) != 0 && !isNoData(edt, noPowerData) && !isBoardPowerOutOfRange(edt) {
 		value, err := decodeElectricPower(edt)
 		if err != nil {
-			return nil, fmt.Errorf("EPC 0xC6: %w", err)
+			read.warnInvalidOptionalProperty(ctx, 0xC6, err)
+		} else {
+			reading.InstantaneousElectricPower = &value
 		}
-		reading.InstantaneousElectricPower = &value
 	}
 	if edt := monitoringValues[0xC7]; len(edt) != 0 {
 		value, err := decodeCurrentPhases(edt)
 		if err != nil {
-			return nil, fmt.Errorf("EPC 0xC7: %w", err)
+			read.warnInvalidOptionalProperty(ctx, 0xC7, err)
+		} else {
+			reading.InstantaneousCurrent = &value
 		}
-		reading.InstantaneousCurrent = &value
 	}
 	if edt := monitoringValues[0xC8]; len(edt) != 0 {
 		value, err := decodeLineVoltage(edt)
 		if err != nil {
-			return nil, fmt.Errorf("EPC 0xC8: %w", err)
+			read.warnInvalidOptionalProperty(ctx, 0xC8, err)
+		} else {
+			reading.InstantaneousVoltage = &value
 		}
-		reading.InstantaneousVoltage = &value
 	}
 	legacyChannels := [32]**MeasurementChannel{
 		&reading.MeasurementChannel1, &reading.MeasurementChannel2, &reading.MeasurementChannel3, &reading.MeasurementChannel4,
@@ -258,7 +268,8 @@ func (p *PowerDistributionBoardMeteringClient) Get(ctx context.Context, host str
 		}
 		value, err := decodeMeasurementChannel(edt)
 		if err != nil {
-			return nil, fmt.Errorf("EPC 0x%02X: %w", epc, err)
+			read.warnInvalidOptionalProperty(ctx, epc, err)
+			continue
 		}
 		*channel = &value
 	}

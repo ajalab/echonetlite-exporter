@@ -11,6 +11,8 @@ import (
 const (
 	EPCInstantaneousElectricPowerGeneration = 0xE0
 	EPCCumulativeElectricEnergyOfGeneration = 0xE1
+	epcPVApprovedCapacity                   = 0xC3
+	epcPVConversionCoefficient              = 0xC4
 )
 
 type PVPowerGenerationClient struct {
@@ -58,14 +60,13 @@ func (p *PVPowerGenerationClient) Get(ctx context.Context, host string, eoj EOJ)
 	release := protocol.Release
 	// PV AIF §3.2.1 groups status with the two generation EPCs read above.
 	var status []uint8
-	requiredIndividual := supportedEPCs(supported, 0xA0, 0xA1, 0xB4, 0xC3)
-	optionalIndividual := supportedEPCs(supported, 0xE3, 0xE5, 0xE6, 0xE7, 0xE9)
+	// Output control settings depend on device capabilities.
+	optionalIndividual := supportedEPCs(supported, 0xA0, 0xA1, 0xB4, epcPVApprovedCapacity, 0xE3, 0xE5, 0xE6, 0xE7, 0xE9)
 	if release >= 'R' {
 		status = append(status, EPCFaultDescription)
 	}
 	if release >= 'K' {
 		status = append(status, 0xD0, 0xD1)
-		requiredIndividual = append(requiredIndividual, 0xE8)
 	} else {
 		optionalIndividual = append(optionalIndividual, supportedEPCs(supported, 0xD0, 0xD1, 0xE8)...)
 	}
@@ -74,12 +75,19 @@ func (p *PVPowerGenerationClient) Get(ctx context.Context, host string, eoj EOJ)
 	if err != nil {
 		return nil, err
 	}
-	for _, epc := range requiredIndividual {
-		additional, err := read.required(ctx, epc)
+	decodeRequired := statusRequired
+	if release >= 'K' {
+		additional, err := read.required(ctx, 0xE8)
 		if err != nil {
 			return nil, err
 		}
 		maps.Copy(monitoringValues, additional)
+		decodeRequired = append(decodeRequired, 0xE8)
+		// Release K and later require approved capacity or a conversion
+		// coefficient. An absent EDT is still allowed for the advertised read.
+		if supported[epcPVApprovedCapacity] && !supported[epcPVConversionCoefficient] {
+			decodeRequired = append(decodeRequired, epcPVApprovedCapacity)
+		}
 	}
 	additional, err := read.optionalIndividually(ctx, append(superOptional, optionalIndividual...))
 	if err != nil {
@@ -88,7 +96,7 @@ func (p *PVPowerGenerationClient) Get(ctx context.Context, host string, eoj EOJ)
 	maps.Copy(monitoringValues, additional)
 	maps.Copy(monitoringValues, initialValues)
 
-	reading.SuperClass, err = decodeSuperClass(monitoringValues)
+	reading.SuperClass, err = read.decodeSuperClass(ctx, monitoringValues, statusRequired)
 	if err != nil {
 		return nil, err
 	}
@@ -109,7 +117,10 @@ func (p *PVPowerGenerationClient) Get(ctx context.Context, host string, eoj EOJ)
 		}
 		value, err := decodeByte(edt, field.min, field.max)
 		if err != nil {
-			return nil, fmt.Errorf("EPC 0x%02X: %w", field.epc, err)
+			if err := read.propertyDecodeError(ctx, field.epc, err, decodeRequired); err != nil {
+				return nil, err
+			}
+			continue
 		}
 		*field.dest = &value
 	}
@@ -121,7 +132,7 @@ func (p *PVPowerGenerationClient) Get(ctx context.Context, host string, eoj EOJ)
 	}{
 		{0xA1, 65533, &reading.OutputPowerControl2, false},
 		{0xB4, 65533, &reading.UpperLimitClip, true},
-		{0xC3, 65533, &reading.ApprovedCapacity, true},
+		{epcPVApprovedCapacity, 65533, &reading.ApprovedCapacity, true},
 		{0xE6, 65533, &reading.PowerGenerationOutputLimit2, false},
 		{0xE7, 65533, &reading.LimitElectricEnergySold, false},
 		{0xE8, 65533, &reading.RatedElectricPowerOfgeneration, true},
@@ -132,23 +143,32 @@ func (p *PVPowerGenerationClient) Get(ctx context.Context, host string, eoj EOJ)
 			continue
 		}
 		if len(edt) != 2 {
-			return nil, fmt.Errorf("EPC 0x%02X: expected 2 bytes, got %d", field.epc, len(edt))
+			err := fmt.Errorf("expected 2 bytes, got %d", len(edt))
+			if err := read.propertyDecodeError(ctx, field.epc, err, decodeRequired); err != nil {
+				return nil, err
+			}
+			continue
 		}
 		value := binary.BigEndian.Uint16(edt)
 		if field.noSetting && value == 0xFFFF {
 			continue
 		}
 		if value > field.max {
-			return nil, fmt.Errorf("EPC 0x%02X: value %d exceeds %d", field.epc, value, field.max)
+			err := fmt.Errorf("value %d exceeds %d", value, field.max)
+			if err := read.propertyDecodeError(ctx, field.epc, err, decodeRequired); err != nil {
+				return nil, err
+			}
+			continue
 		}
 		*field.dest = &value
 	}
 	if edt := monitoringValues[0xE3]; len(edt) != 0 {
 		value, err := decodeMeterValue(edt, 999_999_999)
 		if err != nil {
-			return nil, fmt.Errorf("EPC 0xE3: %w", err)
+			read.warnInvalidOptionalProperty(ctx, 0xE3, err)
+		} else {
+			reading.CumulativeElectricEnergySold = &value
 		}
-		reading.CumulativeElectricEnergySold = &value
 	}
 	return reading, nil
 }

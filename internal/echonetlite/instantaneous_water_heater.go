@@ -96,7 +96,8 @@ func (c *InstantaneousWaterHeaterClient) Get(ctx context.Context, host string, e
 		}
 		value, err := decodeByte(edt, 0x41, 0x42)
 		if err != nil {
-			return nil, fmt.Errorf("heating state (EPC 0x%02X): %w", field.epc, err)
+			read.warnInvalidOptionalProperty(ctx, field.epc, err)
+			continue
 		}
 		*field.dest = &value
 	}
@@ -115,7 +116,8 @@ func (c *InstantaneousWaterHeaterClient) Get(ctx context.Context, host string, e
 		}
 		value, err := decodeByte(edt, field.min, field.max)
 		if err != nil {
-			return nil, fmt.Errorf("water heater property (EPC 0x%02X): %w", field.epc, err)
+			read.warnInvalidOptionalProperty(ctx, field.epc, err)
+			continue
 		}
 		*field.dest = &value
 	}
@@ -140,7 +142,7 @@ func (c *InstantaneousWaterHeaterClient) Get(ctx context.Context, host string, e
 		maps.Copy(monitoringValues, additional)
 	}
 
-	reading.SuperClass, err = decodeSuperClass(monitoringValues)
+	reading.SuperClass, err = read.decodeSuperClass(ctx, monitoringValues, monitoringRequired)
 	if err != nil {
 		return nil, err
 	}
@@ -162,25 +164,23 @@ func (c *InstantaneousWaterHeaterClient) Get(ctx context.Context, host string, e
 		}
 		value, err := decodeByte(edt, field.min, field.max)
 		if err != nil {
-			return nil, fmt.Errorf("EPC 0x%02X: %w", field.epc, err)
+			read.warnInvalidOptionalProperty(ctx, field.epc, err)
+			continue
 		}
 		*field.dest = &value
 	}
 	// The two highest codes in each bath volume property denote underflow and overflow.
 	if edt := monitoringValues[0xE7]; len(edt) != 0 {
 		if len(edt) != 1 {
-			return nil, fmt.Errorf("EPC 0xE7: expected 1 byte, got %d", len(edt))
-		}
-		if edt[0] < 0xFE {
+			read.warnInvalidOptionalProperty(ctx, 0xE7, fmt.Errorf("expected 1 byte, got %d", len(edt)))
+		} else if edt[0] < 0xFE {
 			reading.BathWaterVolume1 = &edt[0]
 		}
 	}
 	if edt := monitoringValues[0xEE]; len(edt) != 0 {
 		if len(edt) != 2 {
-			return nil, fmt.Errorf("EPC 0xEE: expected 2 bytes, got %d", len(edt))
-		}
-		value := binary.BigEndian.Uint16(edt)
-		if value < 0xFFFE {
+			read.warnInvalidOptionalProperty(ctx, 0xEE, fmt.Errorf("expected 2 bytes, got %d", len(edt)))
+		} else if value := binary.BigEndian.Uint16(edt); value < 0xFFFE {
 			reading.BathWaterVolume3 = &value
 		}
 	}
@@ -191,7 +191,7 @@ func (c *InstantaneousWaterHeaterClient) Get(ctx context.Context, host string, e
 		case len(edt) == 2 && edt[0] <= 23 && edt[1] <= 59:
 			reading.RemainingAutomaticOperationTime = new(uint32(edt[0])*3600 + uint32(edt[1])*60)
 		default:
-			return nil, fmt.Errorf("EPC 0xDB: invalid remaining automatic operation time: %X", edt)
+			read.warnInvalidOptionalProperty(ctx, 0xDB, fmt.Errorf("invalid remaining automatic operation time: %X", edt))
 		}
 	}
 	return reading, nil

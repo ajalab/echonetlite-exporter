@@ -1,6 +1,7 @@
 package echonetlite
 
 import (
+	"context"
 	"encoding/binary"
 	"fmt"
 	"slices"
@@ -64,6 +65,19 @@ func decodeProtocol(edt []byte) (Protocol, error) {
 	return Protocol{Release: release, Revision: edt[3]}, nil
 }
 
+func decodeProductCode(edt []byte) (string, error) {
+	if len(edt) != 12 {
+		return "", fmt.Errorf("expected 12 bytes, got %d", len(edt))
+	}
+	productCode := strings.TrimRight(string(edt), "\x00 ")
+	for _, char := range productCode {
+		if char < ' ' || char > '~' {
+			return "", fmt.Errorf("product code contains a non-printable ASCII character")
+		}
+	}
+	return productCode, nil
+}
+
 // superClassEPCs selects the superclass and class-required EPCs still to read.
 func superClassEPCs(supported [256]bool, alreadyRead map[uint8][]byte, classRequired ...uint8) (required, optional []uint8) {
 	required = append([]uint8{EPCOperationStatus, EPCFaultStatus, epcProtocol, epcManufacturer}, classRequired...)
@@ -79,7 +93,7 @@ func superClassEPCs(supported [256]bool, alreadyRead map[uint8][]byte, classRequ
 	return required, optional
 }
 
-func decodeSuperClass(values map[uint8][]byte) (SuperClass, error) {
+func (r propertyReader) decodeSuperClass(ctx context.Context, values map[uint8][]byte, required []uint8) (SuperClass, error) {
 	operationStatus, err := decodeByte(values[EPCOperationStatus], 0x30, 0x31)
 	if err != nil {
 		return SuperClass{}, fmt.Errorf("EPC 0x%02X: %w", EPCOperationStatus, err)
@@ -103,16 +117,14 @@ func decodeSuperClass(values map[uint8][]byte) (SuperClass, error) {
 		Manufacturer:    new([3]byte(manufacturer)),
 	}
 	if edt := values[epcProductCode]; len(edt) != 0 {
-		if len(edt) != 12 {
-			return SuperClass{}, fmt.Errorf("EPC 0x%02X: expected 12 bytes, got %d", epcProductCode, len(edt))
-		}
-		productCode := strings.TrimRight(string(edt), "\x00 ")
-		for _, char := range productCode {
-			if char < ' ' || char > '~' {
-				return SuperClass{}, fmt.Errorf("EPC 0x%02X: product code contains a non-printable ASCII character", epcProductCode)
+		productCode, err := decodeProductCode(edt)
+		if err != nil {
+			if err := r.propertyDecodeError(ctx, epcProductCode, err, required); err != nil {
+				return SuperClass{}, err
 			}
+		} else {
+			reading.ProductCode = &productCode
 		}
-		reading.ProductCode = &productCode
 	}
 	for _, field := range []struct {
 		epc      uint8
@@ -128,7 +140,10 @@ func decodeSuperClass(values map[uint8][]byte) (SuperClass, error) {
 		}
 		value, err := decodeByte(edt, field.min, field.max)
 		if err != nil {
-			return SuperClass{}, fmt.Errorf("EPC 0x%02X: %w", field.epc, err)
+			if err := r.propertyDecodeError(ctx, field.epc, err, required); err != nil {
+				return SuperClass{}, err
+			}
+			continue
 		}
 		*field.dest = &value
 	}
@@ -145,7 +160,11 @@ func decodeSuperClass(values map[uint8][]byte) (SuperClass, error) {
 			continue
 		}
 		if len(edt) != 2 {
-			return SuperClass{}, fmt.Errorf("EPC 0x%02X: expected 2 bytes, got %d", field.epc, len(edt))
+			err := fmt.Errorf("expected 2 bytes, got %d", len(edt))
+			if err := r.propertyDecodeError(ctx, field.epc, err, required); err != nil {
+				return SuperClass{}, err
+			}
+			continue
 		}
 		value := binary.BigEndian.Uint16(edt)
 		// Appendix §2.20 reserves these codes for underflow and overflow.
@@ -158,23 +177,36 @@ func decodeSuperClass(values map[uint8][]byte) (SuperClass, error) {
 	if edt := values[EPCConsumedCumulativeElectricEnergy]; len(edt) != 0 {
 		value, err := decodeMeterValue(edt, 999_999_999)
 		if err != nil {
-			return SuperClass{}, fmt.Errorf("EPC 0x%02X: %w", EPCConsumedCumulativeElectricEnergy, err)
+			if err := r.propertyDecodeError(ctx, EPCConsumedCumulativeElectricEnergy, err, required); err != nil {
+				return SuperClass{}, err
+			}
+		} else {
+			reading.ConsumedCumulativeElectricEnergy = &value
 		}
-		reading.ConsumedCumulativeElectricEnergy = &value
 	}
 	if edt := values[EPCHourMeter]; len(edt) != 0 {
-		if len(edt) != 5 {
-			return SuperClass{}, fmt.Errorf("EPC 0x%02X: expected 5 bytes, got %d", EPCHourMeter, len(edt))
-		}
-		unit, err := decodeByte(edt[:1], 0x41, 0x44)
+		reading.HourMeter, err = decodeHourMeter(edt)
 		if err != nil {
-			return SuperClass{}, fmt.Errorf("EPC 0x%02X: %w", EPCHourMeter, err)
-		}
-		count := binary.BigEndian.Uint32(edt[1:])
-		if count != 0xFFFFFFFF { // Appendix §2.17 defines this as overflow.
-			secondsPerUnit := [...]uint64{1, 60, 3600, 86400}
-			reading.HourMeter = new(uint64(count) * secondsPerUnit[unit-0x41])
+			if err := r.propertyDecodeError(ctx, EPCHourMeter, err, required); err != nil {
+				return SuperClass{}, err
+			}
 		}
 	}
 	return reading, nil
+}
+
+func decodeHourMeter(edt []byte) (*uint64, error) {
+	if len(edt) != 5 {
+		return nil, fmt.Errorf("expected 5 bytes, got %d", len(edt))
+	}
+	unit, err := decodeByte(edt[:1], 0x41, 0x44)
+	if err != nil {
+		return nil, err
+	}
+	count := binary.BigEndian.Uint32(edt[1:])
+	if count == 0xFFFFFFFF { // Appendix §2.17 defines this as overflow.
+		return nil, nil
+	}
+	secondsPerUnit := [...]uint64{1, 60, 3600, 86400}
+	return new(uint64(count) * secondsPerUnit[unit-0x41]), nil
 }

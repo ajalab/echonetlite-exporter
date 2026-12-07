@@ -29,7 +29,7 @@ type DRElectricEnergyMeter struct {
 
 	CumulativeAmountsOfElectricEnergyUnit float64 // kWh per count
 
-	// At least one AC energy direction is supported. Every supported direction is required.
+	// At least one AC energy direction must supply a value. Both values must decode if returned.
 	ACInputCumulativeElectricEnergy  *uint32
 	ACOutputCumulativeElectricEnergy *uint32
 
@@ -47,8 +47,7 @@ func (c *DRElectricEnergyMeterClient) Get(ctx context.Context, host string, eoj 
 	if err != nil {
 		return nil, err
 	}
-	required := supportedEPCs(supported, EPCDRElectricEnergyMeterACInputCumulativeElectricEnergy, EPCDRElectricEnergyMeterACOutputCumulativeElectricEnergy)
-	if len(required) == 0 {
+	if !supported[EPCDRElectricEnergyMeterACInputCumulativeElectricEnergy] && !supported[EPCDRElectricEnergyMeterACOutputCumulativeElectricEnergy] {
 		return nil, fmt.Errorf("Get property map lacks both AC energy directions (EPC 0xE0 and 0xE2)")
 	}
 
@@ -61,7 +60,8 @@ func (c *DRElectricEnergyMeterClient) Get(ctx context.Context, host string, eoj 
 	if err != nil {
 		return nil, fmt.Errorf("cumulativeAmountsOfElectricEnergyUnit (EPC 0xD4): %w", err)
 	}
-	values, err := read.group(ctx, required, supportedEPCs(supported,
+	values, err := read.group(ctx, nil, supportedEPCs(supported,
+		EPCDRElectricEnergyMeterACInputCumulativeElectricEnergy, EPCDRElectricEnergyMeterACOutputCumulativeElectricEnergy,
 		EPCDRElectricEnergyMeterIndependentOperationCumulativeElectricEnergy, EPCDRElectricEnergyMeterACInstantaneousElectricPower, EPCDRElectricEnergyMeterIndependentOperationInstantaneousElectricPower))
 	if err != nil {
 		return nil, err
@@ -82,9 +82,17 @@ func (c *DRElectricEnergyMeterClient) Get(ctx context.Context, host string, eoj 
 		}
 		value, err := decodeMeterValue(edt, 999_999_999)
 		if err != nil {
-			return nil, fmt.Errorf("DR meter energy (EPC 0x%02X): %w", field.epc, err)
+			if field.epc != EPCDRElectricEnergyMeterIndependentOperationCumulativeElectricEnergy {
+				return nil, fmt.Errorf("DR meter energy (EPC 0x%02X): %w", field.epc, err)
+			}
+			read.warnInvalidOptionalProperty(ctx, field.epc, err)
+			continue
 		}
 		*field.dest = &value
+	}
+	// Appendix §3.3.31 requires at least one direction of AC energy.
+	if reading.ACInputCumulativeElectricEnergy == nil && reading.ACOutputCumulativeElectricEnergy == nil {
+		return nil, fmt.Errorf("missing AC energy reading (EPC 0xE0 or 0xE2 required)")
 	}
 	for _, field := range []struct {
 		epc  uint8
@@ -99,7 +107,8 @@ func (c *DRElectricEnergyMeterClient) Get(ctx context.Context, host string, eoj 
 		}
 		value, err := decodeElectricPower(edt)
 		if err != nil {
-			return nil, fmt.Errorf("DR meter power (EPC 0x%02X): %w", field.epc, err)
+			read.warnInvalidOptionalProperty(ctx, field.epc, err)
+			continue
 		}
 		*field.dest = &value
 	}
@@ -124,7 +133,7 @@ func (c *DRElectricEnergyMeterClient) Get(ctx context.Context, host string, eoj 
 		maps.Copy(monitoringValues, additional)
 	}
 
-	reading.SuperClass, err = decodeSuperClass(monitoringValues)
+	reading.SuperClass, err = read.decodeSuperClass(ctx, monitoringValues, monitoringRequired)
 	if err != nil {
 		return nil, err
 	}

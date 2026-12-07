@@ -78,7 +78,8 @@ func (c *HybridWaterHeaterClient) Get(ctx context.Context, host string, eoj EOJ)
 		}
 		value, err := decodeByte(edt, 0x41, 0x42)
 		if err != nil {
-			return nil, fmt.Errorf("heating state (EPC 0x%02X): %w", field.epc, err)
+			read.warnInvalidOptionalProperty(ctx, field.epc, err)
+			continue
 		}
 		*field.dest = &value
 	}
@@ -95,7 +96,8 @@ func (c *HybridWaterHeaterClient) Get(ctx context.Context, host string, eoj EOJ)
 		}
 		value, err := decodeWaterVolume(edt)
 		if err != nil {
-			return nil, fmt.Errorf("water volume (EPC 0x%02X): %w", field.epc, err)
+			read.warnInvalidOptionalProperty(ctx, field.epc, err)
+			continue
 		}
 		*field.dest = &value
 	}
@@ -120,7 +122,7 @@ func (c *HybridWaterHeaterClient) Get(ctx context.Context, host string, eoj EOJ)
 		maps.Copy(monitoringValues, additional)
 	}
 
-	reading.SuperClass, err = decodeSuperClass(monitoringValues)
+	reading.SuperClass, err = read.decodeSuperClass(ctx, monitoringValues, monitoringRequired)
 	if err != nil {
 		return nil, err
 	}
@@ -140,7 +142,8 @@ func (c *HybridWaterHeaterClient) Get(ctx context.Context, host string, eoj EOJ)
 		}
 		value, err := decodeByte(edt, field.min, field.max)
 		if err != nil {
-			return nil, fmt.Errorf("EPC 0x%02X: %w", field.epc, err)
+			read.warnInvalidOptionalProperty(ctx, field.epc, err)
+			continue
 		}
 		*field.dest = &value
 	}
