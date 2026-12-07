@@ -29,7 +29,7 @@ func (c NodeProfileClient) Scan(ctx context.Context) ([]Node, error) {
 
 	var nodes []Node
 	for _, res := range responses {
-		profile, err := decodeNodeProfile(req, res.Frame)
+		nodeProfile, err := decodeNodeProfile(req, res.Frame)
 		if err != nil {
 			slog.Warn("ignoring invalid node profile response", "addr", res.Addr.String(), "err", err)
 			continue
@@ -38,7 +38,7 @@ func (c NodeProfileClient) Scan(ctx context.Context) ([]Node, error) {
 		if err != nil {
 			host = res.Addr.String()
 		}
-		nodes = append(nodes, Node{Host: host, NodeProfile: profile})
+		nodes = append(nodes, Node{Host: host, NodeProfile: nodeProfile})
 	}
 	return nodes, nil
 }
@@ -56,9 +56,9 @@ func decodeNodeProfile(req Frame, res *Frame) (NodeProfile, error) {
 	if len(instances) == 0 || len(instances) != 1+3*int(instances[0]) {
 		return NodeProfile{}, fmt.Errorf("invalid instance list length (EPC 0xD6)")
 	}
-	profile := NodeProfile{OperatingStatus: status == 0x30}
+	nodeProfile := NodeProfile{OperatingStatus: status == 0x30}
 	for i := 1; i < len(instances); i += 3 {
-		profile.SelfNodeInstanceListS = append(profile.SelfNodeInstanceListS, EOJ(instances[i:i+3]))
+		nodeProfile.SelfNodeInstanceListS = append(nodeProfile.SelfNodeInstanceListS, EOJ(instances[i:i+3]))
 	}
-	return profile, nil
+	return nodeProfile, nil
 }
