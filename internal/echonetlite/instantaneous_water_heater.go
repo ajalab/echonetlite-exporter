@@ -51,7 +51,7 @@ func NewInstantaneousWaterHeaterClient(conn *Connection) *InstantaneousWaterHeat
 
 func (c *InstantaneousWaterHeaterClient) Get(ctx context.Context, host string, eoj EOJ) (*InstantaneousWaterHeater, error) {
 	read := propertyReader{conn: c.conn, host: host, eoj: eoj, minimumWait: 10 * time.Second}
-	supported, err := read.readableProperties(ctx)
+	supported, err := read.readGetPropertyMap(ctx)
 	if err != nil {
 		return nil, err
 	}

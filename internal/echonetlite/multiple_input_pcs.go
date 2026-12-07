@@ -45,7 +45,7 @@ func (c *MultipleInputPCSClient) Get(ctx context.Context, host string, eoj EOJ) 
 		return nil, fmt.Errorf("instantaneousElectricPower (EPC 0x%02X): %w", EPCMultipleInputPCSInstantaneousElectricPower, err)
 	}
 
-	supported, err := read.readableProperties(ctx)
+	supported, err := read.readGetPropertyMap(ctx)
 	if err != nil {
 		return nil, err
 	}

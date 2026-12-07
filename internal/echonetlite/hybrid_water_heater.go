@@ -42,7 +42,7 @@ func NewHybridWaterHeaterClient(conn *Connection) *HybridWaterHeaterClient {
 
 func (c *HybridWaterHeaterClient) Get(ctx context.Context, host string, eoj EOJ) (*HybridWaterHeater, error) {
 	read := propertyReader{conn: c.conn, host: host, eoj: eoj, minimumWait: 10 * time.Second}
-	supported, err := read.readableProperties(ctx)
+	supported, err := read.readGetPropertyMap(ctx)
 	if err != nil {
 		return nil, err
 	}

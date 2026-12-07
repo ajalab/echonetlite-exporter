@@ -49,7 +49,7 @@ func (c *WaterFlowMeterClient) Get(ctx context.Context, host string, eoj EOJ) (*
 		UnitForCumulativeFlowingWater: math.Pow10(-int(unit)),
 	}
 
-	supported, err := read.readableProperties(ctx)
+	supported, err := read.readGetPropertyMap(ctx)
 	if err != nil {
 		return nil, err
 	}
