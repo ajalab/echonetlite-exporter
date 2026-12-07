@@ -62,19 +62,20 @@ func NewHybridWaterHeaterCollector(
 		"Tank capacity",
 		deviceLabels,
 	)
-	const prefix = "echonetlite_hybrid_water_heater_"
+	deviceClassName := deviceClassNames[echonetlite.ClassHybridWaterHeater]
+	prefix := "echonetlite_" + deviceClassName + "_"
 	automaticWaterHeating := newPropertyMetricDescriptorWithValues(0xB0, "automaticWaterHeating",
 		prefix+"automatic_water_heating", "Automatic water heating setting", `{"65":"Automatic water heating","66":"Manual water heating","67":"Water heating manual stop"}`)
 	hotWaterSupplyModeForAuxiliaryHeatSourceMachine := newPropertyMetricDescriptorWithValues(0xB6, "hotWaterSupplyModeForAuxiliaryHeatSourceMachine",
 		prefix+"hot_water_supply_mode_for_auxiliary_heat_source_machine", "Hot water supply mode setting for auxiliary heat source machine", `{"65":"Set","66":"No setting"}`)
 	heaterModeForAuxiliaryHeatSourceMachine := newPropertyMetricDescriptorWithValues(0xB7, "heaterModeForAuxiliaryHeatSourceMachine",
 		prefix+"heater_mode_for_auxiliary_heat_source_machine", "Heater mode setting for auxiliary heat source machine.", `{"65":"Set","66":"No setting"}`)
-	superClass := newSuperClassMetrics(prefix, superClassOperationStatusValues)
 	descs := []metricDescriptor{
 		solarLinkage, waterHeating, heater, hotWaterSupply, remainingWater, tankCapacity,
 		automaticWaterHeating,
 		hotWaterSupplyModeForAuxiliaryHeatSourceMachine, heaterModeForAuxiliaryHeatSourceMachine,
 	}
+	superClass := newSuperClassMetrics(deviceClassName)
 	descs = append(descs, superClass.descriptors()...)
 	return &HybridWaterHeaterCollector{
 		collector: newCollector(interval, targets, descs, get,

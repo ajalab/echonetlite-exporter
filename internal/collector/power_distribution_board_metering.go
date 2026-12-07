@@ -35,7 +35,8 @@ func NewPowerDistributionBoardMeteringCollector(
 		"Measured cumulative amount of electric power consumption list (simplex)",
 		labels,
 	)
-	const prefix = "echonetlite_power_distribution_board_metering_"
+	deviceClassName := deviceClassNames[echonetlite.ClassPowerDistributionBoardMetering]
+	prefix := "echonetlite_" + deviceClassName + "_"
 	masterRatedCapacity := newPropertyMetricDescriptor(0xB0, "masterRatedCapacity", "amperes", gaugeReading,
 		prefix+"master_rated_capacity_amperes", "Master rated capacity", deviceLabels)
 	numberOfMeasurementChannelsSimplex := newPropertyMetricDescriptor(0xB1, "numberOfMeasurementChannelsSimplex", "", gaugeReading,
@@ -64,7 +65,6 @@ func NewPowerDistributionBoardMeteringCollector(
 		prefix+"current_amperes", "Measured instantaneous currents", phaseLabels)
 	voltage := newPropertyMetricDescriptor(0xC8, "instantaneousVoltage", "volts", instantaneousReading,
 		prefix+"voltage_volts", "Measured instantaneous voltages", voltageLabels)
-	superClass := newSuperClassMetrics(prefix, superClassOperationStatusValues)
 	descs := []metricDescriptor{
 		power, energy,
 		masterRatedCapacity,
@@ -72,7 +72,6 @@ func NewPowerDistributionBoardMeteringCollector(
 		currentSimplex, energyDuplex, currentDuplex, powerDuplex, current,
 		voltage,
 	}
-	descs = append(descs, superClass.descriptors()...)
 	var channelEnergy, channelCurrent [32]metricDescriptor
 	for i := range channelEnergy {
 		channel := strconv.Itoa(i + 1)
@@ -85,6 +84,8 @@ func NewPowerDistributionBoardMeteringCollector(
 			prefix+"measurement_channel"+channel+"_amperes", help, phaseLabels)
 		descs = append(descs, channelEnergy[i], channelCurrent[i])
 	}
+	superClass := newSuperClassMetrics(deviceClassName)
+	descs = append(descs, superClass.descriptors()...)
 	return &PowerDistributionBoardMeteringCollector{
 		collector: newCollector(interval, targets, descs, get,
 			func(device echonetlite.Device, reading *echonetlite.PowerDistributionBoardMetering) []prometheus.Metric {

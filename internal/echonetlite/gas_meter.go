@@ -38,7 +38,7 @@ func (c *GasMeterClient) Get(ctx context.Context, host string, eoj EOJ) (*GasMet
 	if err != nil {
 		return nil, err
 	}
-	monitoringRequired, monitoringOptional := superClassEPCs(supported)
+	monitoringRequired, monitoringOptional := superClassEPCs(supported, nil)
 	monitoringValues, err := read.group(ctx, monitoringRequired, monitoringOptional)
 	if err != nil {
 		return nil, err

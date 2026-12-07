@@ -41,10 +41,14 @@ func assertMRAMetricConventions(t *testing.T, registry *prometheus.Registry, cla
 	}
 
 	classCode := fmt.Sprintf("0x%04X", class)
-	path := filepath.Join(dir, "devices", classCode+".json")
+	objectDir := "devices"
+	if class == 0 {
+		objectDir = "superClass"
+	}
+	path := filepath.Join(dir, objectDir, classCode+".json")
 	data, err := os.ReadFile(path)
 	if err != nil {
-		t.Fatalf("read MRA device class %s: %v", classCode, err)
+		t.Fatalf("read MRA object definition %s: %v", classCode, err)
 	}
 	var device struct {
 		EOJ        string        `json:"eoj"`
@@ -52,10 +56,14 @@ func assertMRAMetricConventions(t *testing.T, registry *prometheus.Registry, cla
 		Properties []mraProperty `json:"elProperties"`
 	}
 	if err := json.Unmarshal(data, &device); err != nil {
-		t.Fatalf("decode MRA device class %s: %v", classCode, err)
+		t.Fatalf("decode MRA object definition %s: %v", classCode, err)
 	}
-	if device.EOJ != classCode || device.ShortName == "" {
+	if class != 0 && (device.EOJ != classCode || device.ShortName == "") {
 		t.Fatalf("MRA file %s must describe device class %s and provide its shortName", path, classCode)
+	}
+	className := metricSnakeCase(device.ShortName)
+	if class == 0 {
+		className = "device"
 	}
 
 	families, err := registry.Gather()
@@ -64,19 +72,11 @@ func assertMRAMetricConventions(t *testing.T, registry *prometheus.Registry, cla
 	}
 	unmatched := make(map[string]int, len(families))
 	for index, family := range families {
-		if name := family.GetName(); name != "echonetlite_collector_success" {
+		name := family.GetName()
+		isSuperClass := strings.HasPrefix(name, commonDevicePrefix)
+		if isSuperClass == (class == 0) && name != "echonetlite_collector_success" && name != deviceInfoMetricName {
 			unmatched[name] = index
 		}
-	}
-	superData, err := os.ReadFile(filepath.Join(dir, "superClass", "0x0000.json"))
-	if err != nil {
-		t.Fatalf("read MRA superclass: %v", err)
-	}
-	var superclass struct {
-		Properties []mraProperty `json:"elProperties"`
-	}
-	if err := json.Unmarshal(superData, &superclass); err != nil {
-		t.Fatalf("decode MRA superclass: %v", err)
 	}
 	definitionData, err := os.ReadFile(filepath.Join(dir, "definitions", "definitions.json"))
 	if err != nil {
@@ -89,12 +89,15 @@ func assertMRAMetricConventions(t *testing.T, registry *prometheus.Registry, cla
 		t.Fatalf("decode MRA definitions: %v", err)
 	}
 	mraProperties := make(map[string]mraProperty)
-	for _, property := range slices.Concat(superclass.Properties, device.Properties) {
+	for _, property := range device.Properties {
 		mraProperties[property.ShortName] = property
 	}
 
-	className := metricSnakeCase(device.ShortName)
 	for _, descriptor := range descriptors {
+		isSuperClass := strings.HasPrefix(descriptor.name, commonDevicePrefix)
+		if isSuperClass != (class == 0) || descriptor.name == deviceInfoMetricName {
+			continue
+		}
 		mra, ok := mraProperties[descriptor.propertyShortName]
 		if !ok {
 			t.Errorf("%s: no MRA property with shortName %q", classCode, descriptor.propertyShortName)

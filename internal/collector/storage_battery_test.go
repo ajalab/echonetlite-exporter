@@ -45,12 +45,6 @@ echonetlite_storage_battery_remaining_capacity2_coulombs{eoj="027D01",host="192.
 # HELP echonetlite_storage_battery_remaining_capacity3_ratio Remaining stored electricity 3. EPC=0xE4
 # TYPE echonetlite_storage_battery_remaining_capacity3_ratio gauge
 echonetlite_storage_battery_remaining_capacity3_ratio{eoj="027D01",host="192.0.2.10"} 0.75
-# HELP echonetlite_storage_battery_fault_status Fault status. values={"65":"Fault occurred.","66":"No fault has occurred."} EPC=0x88
-# TYPE echonetlite_storage_battery_fault_status gauge
-echonetlite_storage_battery_fault_status{eoj="027D01",host="192.0.2.10"} 66
-# HELP echonetlite_storage_battery_operation_status Operation status. values={"48":"ON","49":"OFF"} EPC=0x80
-# TYPE echonetlite_storage_battery_operation_status gauge
-echonetlite_storage_battery_operation_status{eoj="027D01",host="192.0.2.10"} 48
 `
 	assertPublishedMetrics(t, NewStorageBatteryCollector, echonetlite.ClassStorageBattery, reading, want)
 }

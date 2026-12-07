@@ -38,24 +38,25 @@ const (
 	cumulativeReading
 )
 
-// metricDescriptor associates a Prometheus descriptor with the ECHONET Lite property it exports.
+// metricDescriptor identifies a Prometheus metric and its source property, when applicable.
 type metricDescriptor struct {
 	desc              *prometheus.Desc
+	name              string
 	propertyShortName string
 	unit              string
 	reading           metricReading
 }
 
 func newPropertyMetricDescriptor(epc uint8, propertyShortName, unit string, reading metricReading, name, propertyNameEN string, labels []string) metricDescriptor {
-	return buildMetricDescriptor(epc, propertyShortName, unit, reading, name, propertyNameEN, "", labels)
+	return buildMetricDescriptor(epc, propertyShortName, unit, reading, name, propertyNameEN, "", labels, nil)
 }
 
 // stateValues is a JSON object mapping exported state codes to MRA descriptions.
 func newPropertyMetricDescriptorWithValues(epc uint8, propertyShortName, name, propertyNameEN, stateValues string) metricDescriptor {
-	return buildMetricDescriptor(epc, propertyShortName, "", gaugeReading, name, propertyNameEN, stateValues, deviceLabels)
+	return buildMetricDescriptor(epc, propertyShortName, "", gaugeReading, name, propertyNameEN, stateValues, deviceLabels, nil)
 }
 
-func buildMetricDescriptor(epc uint8, propertyShortName, unit string, reading metricReading, name, propertyNameEN, stateValues string, labels []string) metricDescriptor {
+func buildMetricDescriptor(epc uint8, propertyShortName, unit string, reading metricReading, name, propertyNameEN, stateValues string, labels []string, constLabels prometheus.Labels) metricDescriptor {
 	help := propertyNameEN + "."
 	if stateValues != "" {
 		help += " values=" + stateValues
@@ -63,7 +64,8 @@ func buildMetricDescriptor(epc uint8, propertyShortName, unit string, reading me
 	help += fmt.Sprintf(" EPC=0x%02X", epc)
 
 	return metricDescriptor{
-		desc:              prometheus.NewDesc(name, help, labels, nil),
+		desc:              prometheus.NewDesc(name, help, labels, constLabels),
+		name:              name,
 		propertyShortName: propertyShortName,
 		unit:              unit,
 		reading:           reading,
@@ -71,6 +73,20 @@ func buildMetricDescriptor(epc uint8, propertyShortName, unit string, reading me
 }
 
 var deviceLabels = []string{"host", "eoj"}
+
+// MRA device class short names in snake case.
+var deviceClassNames = map[uint16]string{
+	echonetlite.ClassPowerDistributionBoardMetering: "power_distribution_board_metering",
+	echonetlite.ClassDRElectricEnergyMeter:          "dr_electric_energy_meter",
+	echonetlite.ClassPVPowerGeneration:              "pv_power_generation",
+	echonetlite.ClassStorageBattery:                 "storage_battery",
+	echonetlite.ClassMultipleInputPCS:               "multiple_input_pcs",
+	echonetlite.ClassInstantaneousWaterHeater:       "instantaneous_water_heater",
+	echonetlite.ClassWattHourMeter:                   "watt_hour_meter",
+	echonetlite.ClassWaterFlowMeter:                  "water_flow_meter",
+	echonetlite.ClassGasMeter:                        "gas_meter",
+	echonetlite.ClassHybridWaterHeater:               "hybrid_water_heater",
+}
 
 const (
 	joulesPerWattHour     = 3_600
@@ -82,7 +98,7 @@ func newCollector[T any](
 	targets []echonetlite.Device,
 	descs []metricDescriptor,
 	get func(context.Context, string, echonetlite.EOJ) (*T, error),
-	metrics func(echonetlite.Device, *T) []prometheus.Metric,
+	toMetrics func(echonetlite.Device, *T) []prometheus.Metric,
 ) *collector {
 	successDescs := make(map[echonetlite.Device]*prometheus.Desc, len(targets))
 	for _, device := range targets {
@@ -103,7 +119,7 @@ func newCollector[T any](
 			if err != nil {
 				return nil, err
 			}
-			return metrics(device, reading), nil
+			return toMetrics(device, reading), nil
 		},
 		metrics: make(map[echonetlite.Device]deviceMetrics),
 	}

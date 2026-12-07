@@ -40,14 +40,15 @@ func NewMultipleInputPCSCollector(
 		"Measured cumulative amount of electric energy (reverse direction)",
 		deviceLabels,
 	)
-	const prefix = "echonetlite_multiple_input_pcs_"
+	deviceClassName := deviceClassNames[echonetlite.ClassMultipleInputPCS]
+	prefix := "echonetlite_" + deviceClassName + "_"
 	powerSystemInterconnectionStatus := newPropertyMetricDescriptorWithValues(0xD0, "powerSystemInterconnectionStatus",
 		prefix+"power_system_interconnection_status", "System interconnection status", `{"0":"System-interconnected type (reverse power flow acceptable)","1":"Independent type","2":"System-interconnected type (reverse power flow not acceptable)"}`)
-	superClass := newSuperClassMetrics(prefix, `{"48":"On","49":"Off"}`)
 	descs := []metricDescriptor{
 		power, normalEnergy, reverseEnergy,
 		powerSystemInterconnectionStatus,
 	}
+	superClass := newSuperClassMetrics(deviceClassName)
 	descs = append(descs, superClass.descriptors()...)
 	return &MultipleInputPCSCollector{
 		collector: newCollector(interval, targets, descs, get,

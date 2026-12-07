@@ -48,7 +48,8 @@ func NewStorageBatteryCollector(
 		deviceLabels,
 	)
 	boundsLabels := []string{"host", "eoj", "bound"}
-	const prefix = "echonetlite_storage_battery_"
+	deviceClassName := deviceClassNames[echonetlite.ClassStorageBattery]
+	prefix := "echonetlite_" + deviceClassName + "_"
 	acEffectiveChargingCapacity := newPropertyMetricDescriptor(0xA0, "acEffectiveChargingCapacity", "joules", gaugeReading,
 		prefix+"ac_effective_charging_capacity_joules", "AC effective capacity (charging)", deviceLabels)
 	acEffectiveDischargingCapacity := newPropertyMetricDescriptor(0xA1, "acEffectiveDischargingCapacity", "joules", gaugeReading,
@@ -130,7 +131,6 @@ func NewStorageBatteryCollector(
 		prefix+"remaining_capacity3_ratio", "Remaining stored electricity 3", deviceLabels)
 	batteryHealthState := newPropertyMetricDescriptor(0xE5, "batteryHealthState", "ratio", gaugeReading,
 		prefix+"battery_health_state_ratio", "Battery state of health", deviceLabels)
-	superClass := newSuperClassMetrics(prefix, superClassOperationStatusValues)
 	descs := []metricDescriptor{
 		chargeableEnergy, dischargeableEnergy, chargingEnergy, dischargingEnergy,
 		acEffectiveChargingCapacity,
@@ -143,6 +143,7 @@ func NewStorageBatteryCollector(
 		minimumAndMaximumChargingCurrentAtIndependent, minimumAndMaximumDischargingCurrentAtIndependent, remainingCapacity1, remainingCapacity2, remainingCapacity3,
 		batteryHealthState,
 	}
+	superClass := newSuperClassMetrics(deviceClassName)
 	descs = append(descs, superClass.descriptors()...)
 	return &StorageBatteryCollector{
 		collector: newCollector(interval, targets, descs, get,

@@ -15,7 +15,7 @@ func TestPVPowerGenerationGet(t *testing.T) {
 		testProperty(0xE1, 0, 0, 0, 200),
 	}
 	want := PVPowerGeneration{
-		SuperClass:                           SuperClass{OperationStatus: new(uint8(0x30)), FaultStatus: new(uint8(0x42))},
+		SuperClass:                           testSuperClass('R', 3),
 		OutputPowerControl1:                  new(uint8(80)),
 		ApprovedCapacity:                     new(uint16(1000)),
 		PowerSystemInterconnectionStatus:     new(uint8(0x03)),
@@ -31,9 +31,10 @@ func TestPVPowerGenerationGet(t *testing.T) {
 				testProperty(0x82, 0, 0, 'R', 3),
 				testProperty(0x9F, 13, 0x80, 0x82, 0x88, 0x89, 0x9F, 0xA0, 0xC3, 0xD0, 0xD1, 0xE0, 0xE1, 0xE3, 0xE8),
 			}},
-			propertyExchange{[]uint8{0x80, 0x88, 0x89, 0xD0, 0xD1}, 0x72, []Property{
+			propertyExchange{[]uint8{0x80, 0x88, 0x8A, 0x89, 0xD0, 0xD1}, 0x72, []Property{
 				testProperty(0x80, 0x30),
 				testProperty(0x88, 0x42),
+				testProperty(0x8A, 0, 1, 0x23),
 				testProperty(0x89, 0xA4, 0x09),
 				testProperty(0xD0, 3),
 				testProperty(0xD1, 0x45),
@@ -92,13 +93,13 @@ func TestPVPowerGenerationGetHonorsReleaseSpecificRequirements(t *testing.T) {
 			}
 			if release == 'K' {
 				exchanges = append(exchanges,
-					propertyExchange{[]uint8{0x80, 0x88, 0xD0, 0xD1}, 0x72, []Property{
-						testProperty(0x80, 0x30), testProperty(0x88, 0x42), testProperty(0xD0, 0), testProperty(0xD1, 0x44),
+					propertyExchange{[]uint8{0x80, 0x88, 0x8A, 0xD0, 0xD1}, 0x72, []Property{
+						testProperty(0x80, 0x30), testProperty(0x88, 0x42), testProperty(0x8A, 0, 1, 0x23), testProperty(0xD0, 0), testProperty(0xD1, 0x44),
 					}},
 					propertyExchange{[]uint8{0xE8}, esvGetSNA, []Property{testProperty(0xE8)}},
 				)
 			} else {
-				exchanges = append(exchanges, propertyExchange{[]uint8{0x80, 0x88}, 0x72, []Property{testProperty(0x80, 0x30), testProperty(0x88, 0x42)}})
+				exchanges = append(exchanges, propertyExchange{[]uint8{0x80, 0x88, 0x8A}, 0x72, []Property{testProperty(0x80, 0x30), testProperty(0x88, 0x42), testProperty(0x8A, 0, 1, 0x23)}})
 			}
 			conn := newPropertyTestConnection(t, eoj, exchanges...)
 			got, err := NewPVPowerGenerationClient(conn).Get(t.Context(), "127.0.0.1", eoj)

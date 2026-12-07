@@ -43,25 +43,19 @@ func (p *PVPowerGenerationClient) Get(ctx context.Context, host string, eoj EOJ)
 		return nil, fmt.Errorf("cumulativeElectricEnergyOfGeneration (EPC 0x%02X): %w", EPCCumulativeElectricEnergyOfGeneration, err)
 	}
 
-	protocol, err := read.required(ctx, 0x82, epcGetPropertyMap)
+	initialValues, err := read.required(ctx, epcProtocol, epcGetPropertyMap)
 	if err != nil {
 		return nil, err
 	}
-	version := protocol[0x82]
-	if len(version) != 4 {
-		return nil, fmt.Errorf("invalid Appendix release (EPC 0x82): %X", version)
+	protocol, err := decodeProtocol(initialValues[epcProtocol])
+	if err != nil {
+		return nil, err
 	}
-	release := version[2]
-	if release == 'a' { // Release A uses lowercase in EPC 0x82.
-		release = 'A'
-	}
-	if release < 'A' || release > 'Z' {
-		return nil, fmt.Errorf("invalid Appendix release (EPC 0x82): %X", version)
-	}
-	supported, err := decodePropertyMap(protocol[epcGetPropertyMap])
+	supported, err := decodePropertyMap(initialValues[epcGetPropertyMap])
 	if err != nil {
 		return nil, fmt.Errorf("invalid Get property map: %w", err)
 	}
+	release := protocol.Release
 	// PV AIF §3.2.1 groups status with the two generation EPCs read above.
 	var status []uint8
 	requiredIndividual := supportedEPCs(supported, 0xA0, 0xA1, 0xB4, 0xC3)
@@ -75,7 +69,7 @@ func (p *PVPowerGenerationClient) Get(ctx context.Context, host string, eoj EOJ)
 	} else {
 		optionalIndividual = append(optionalIndividual, supportedEPCs(supported, 0xD0, 0xD1, 0xE8)...)
 	}
-	statusRequired, superOptional := superClassEPCs(supported, status...)
+	statusRequired, superOptional := superClassEPCs(supported, initialValues, status...)
 	monitoringValues, err := read.required(ctx, statusRequired...)
 	if err != nil {
 		return nil, err
@@ -92,6 +86,7 @@ func (p *PVPowerGenerationClient) Get(ctx context.Context, host string, eoj EOJ)
 		return nil, err
 	}
 	maps.Copy(monitoringValues, additional)
+	maps.Copy(monitoringValues, initialValues)
 
 	reading.SuperClass, err = decodeSuperClass(monitoringValues)
 	if err != nil {

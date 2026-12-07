@@ -7,9 +7,11 @@ import (
 func TestWaterFlowMeterGet(t *testing.T) {
 	eoj := EOJ{0x02, 0x81, 0x01}
 	// A short Get_SNA can omit an optional EPC even when the map advertises it.
-	group := propertyExchange{[]uint8{0x80, 0x88, 0xE3}, 0x72, []Property{
+	group := propertyExchange{[]uint8{0x80, 0x88, 0x82, 0x8A, 0xE3}, 0x72, []Property{
 		testProperty(0x80, 0x30),
 		testProperty(0x88, 0x42),
+		testProperty(0x82, 0, 0, 'R', 3),
+		testProperty(0x8A, 0, 1, 0x23),
 		testProperty(0xE3, 0x41),
 	}}
 	group.request = append(group.request, 0xE4)

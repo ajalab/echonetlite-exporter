@@ -104,7 +104,7 @@ func (c *DRElectricEnergyMeterClient) Get(ctx context.Context, host string, eoj 
 		*field.dest = &value
 	}
 
-	monitoringRequired, monitoringOptional := superClassEPCs(supported, 0xDB)
+	monitoringRequired, monitoringOptional := superClassEPCs(supported, nil, 0xDB)
 	monitoringValues, err := read.group(ctx, monitoringRequired, monitoringOptional)
 	if err != nil {
 		return nil, err

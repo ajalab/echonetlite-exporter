@@ -36,17 +36,25 @@ func assertPublishedMetrics[T any, C testCollector](
 	}, time.Second, []echonetlite.Device{device})
 	c.collect(t.Context())
 
-	wantSuccess := fmt.Sprintf(`
+	wantDeviceMetrics := fmt.Sprintf(`
 # HELP echonetlite_collector_success Whether the last collection was successful (1 for success, 0 for failure).
 # TYPE echonetlite_collector_success gauge
-echonetlite_collector_success{eoj=%q,host=%q} 1
-`, device.EOJ().String(), device.Host())
+echonetlite_collector_success{eoj=%[1]q,host=%[2]q} 1
+# HELP echonetlite_device_fault_status Fault status. values={"65":"Fault occurred.","66":"No fault has occurred."} EPC=0x88
+# TYPE echonetlite_device_fault_status gauge
+echonetlite_device_fault_status{device_class=%[3]q,eoj=%[1]q,host=%[2]q} 66
+# HELP echonetlite_device_operation_status Operation status. values={"48":"ON","49":"OFF"} EPC=0x80
+# TYPE echonetlite_device_operation_status gauge
+echonetlite_device_operation_status{device_class=%[3]q,eoj=%[1]q,host=%[2]q} 48
+`, device.EOJ().String(), device.Host(), deviceClassNames[class])
 	registry := prometheus.NewPedanticRegistry()
 	registry.MustRegister(c)
 	t.Run("MRAConventions", func(t *testing.T) {
-		assertMRAMetricConventions(t, registry, class, c.metricDescriptors())
+		descriptors := c.metricDescriptors()
+		assertMRAMetricConventions(t, registry, class, descriptors)
+		assertMRAMetricConventions(t, registry, 0, descriptors)
 	})
-	if err := testutil.GatherAndCompare(registry, strings.NewReader(wantSuccess+want)); err != nil {
+	if err := testutil.GatherAndCompare(registry, strings.NewReader(wantDeviceMetrics+want)); err != nil {
 		t.Fatal(err)
 	}
 }

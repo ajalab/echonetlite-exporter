@@ -4,15 +4,19 @@ import (
 	"encoding/binary"
 	"fmt"
 	"slices"
+	"strings"
 )
 
 const (
 	EPCOperationStatus                       = 0x80
+	epcProtocol                              = 0x82
 	EPCInstantaneousElectricPowerConsumption = 0x84
 	EPCConsumedCumulativeElectricEnergy      = 0x85
 	EPCCurrentLimit                          = 0x87
 	EPCFaultStatus                           = 0x88
 	EPCFaultDescription                      = 0x89
+	epcManufacturer                          = 0x8A
+	epcProductCode                           = 0x8C
 	EPCPowerSaving                           = 0x8F
 	EPCPowerLimit                            = 0x99
 	EPCHourMeter                             = 0x9A
@@ -22,25 +26,53 @@ const (
 // superclass. A nil field means the reading has no sample for that property.
 type SuperClass struct {
 	OperationStatus                       *uint8
+	Protocol                              *Protocol
 	InstantaneousElectricPowerConsumption *uint16 // W
 	ConsumedCumulativeElectricEnergy      *uint32 // 0.001 kWh
 	CurrentLimit                          *uint8  // %
 	FaultStatus                           *uint8
 	FaultDescription                      *uint16
+	Manufacturer                          *[3]byte
+	ProductCode                           *string
 	PowerSaving                           *uint8
 	PowerLimit                            *uint16 // W
 	HourMeter                             *uint64 // seconds
 }
 
-// superClassEPCs combines the superclass defaults with EPCs the class requires.
-// A class may make a superclass property mandatory, such as fault description.
-func superClassEPCs(supported [256]bool, classRequired ...uint8) (required, optional []uint8) {
-	required = append([]uint8{EPCOperationStatus, EPCFaultStatus}, classRequired...)
+// Protocol is the decoded Standard version information property (EPC 0x82).
+// Release and Revision identify the APPENDIX version for the device object.
+type Protocol struct {
+	Release  byte
+	Revision byte
+}
+
+func (v Protocol) String() string {
+	return fmt.Sprintf("%c.%d", v.Release, v.Revision)
+}
+
+func decodeProtocol(edt []byte) (Protocol, error) {
+	if len(edt) != 4 {
+		return Protocol{}, fmt.Errorf("EPC 0x%02X: expected 4 bytes, got %d", epcProtocol, len(edt))
+	}
+	release := edt[2]
+	if release == 'a' { // Release A uses lowercase in EPC 0x82.
+		release = 'A'
+	}
+	if release < 'A' || release > 'Z' {
+		return Protocol{}, fmt.Errorf("EPC 0x%02X: invalid Appendix release %q", epcProtocol, release)
+	}
+	return Protocol{Release: release, Revision: edt[3]}, nil
+}
+
+// superClassEPCs selects the superclass and class-required EPCs still to read.
+func superClassEPCs(supported [256]bool, alreadyRead map[uint8][]byte, classRequired ...uint8) (required, optional []uint8) {
+	required = append([]uint8{EPCOperationStatus, EPCFaultStatus, epcProtocol, epcManufacturer}, classRequired...)
+	required = slices.DeleteFunc(required, func(epc uint8) bool { return len(alreadyRead[epc]) != 0 })
 	for _, epc := range []uint8{
 		EPCInstantaneousElectricPowerConsumption, EPCConsumedCumulativeElectricEnergy, EPCCurrentLimit,
-		EPCFaultDescription, EPCPowerSaving, EPCPowerLimit, EPCHourMeter,
+		EPCFaultDescription, epcProductCode, EPCPowerSaving, EPCPowerLimit, EPCHourMeter,
 	} {
-		if supported[epc] && !slices.Contains(required, epc) {
+		if supported[epc] && len(alreadyRead[epc]) == 0 && !slices.Contains(required, epc) {
 			optional = append(optional, epc)
 		}
 	}
@@ -56,7 +88,32 @@ func decodeSuperClass(values map[uint8][]byte) (SuperClass, error) {
 	if err != nil {
 		return SuperClass{}, fmt.Errorf("EPC 0x%02X: %w", EPCFaultStatus, err)
 	}
-	reading := SuperClass{OperationStatus: &operationStatus, FaultStatus: &faultStatus}
+	protocol, err := decodeProtocol(values[epcProtocol])
+	if err != nil {
+		return SuperClass{}, err
+	}
+	manufacturer := values[epcManufacturer]
+	if len(manufacturer) != 3 {
+		return SuperClass{}, fmt.Errorf("EPC 0x%02X: expected 3 bytes, got %d", epcManufacturer, len(manufacturer))
+	}
+	reading := SuperClass{
+		OperationStatus: &operationStatus,
+		Protocol:        &protocol,
+		FaultStatus:     &faultStatus,
+		Manufacturer:    new([3]byte(manufacturer)),
+	}
+	if edt := values[epcProductCode]; len(edt) != 0 {
+		if len(edt) != 12 {
+			return SuperClass{}, fmt.Errorf("EPC 0x%02X: expected 12 bytes, got %d", epcProductCode, len(edt))
+		}
+		productCode := strings.TrimRight(string(edt), "\x00 ")
+		for _, char := range productCode {
+			if char < ' ' || char > '~' {
+				return SuperClass{}, fmt.Errorf("EPC 0x%02X: product code contains a non-printable ASCII character", epcProductCode)
+			}
+		}
+		reading.ProductCode = &productCode
+	}
 	for _, field := range []struct {
 		epc      uint8
 		min, max uint8
