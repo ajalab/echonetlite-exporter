@@ -75,7 +75,6 @@ func NewInstantaneousWaterHeaterCollector(
 		"Bath operation status monitor",
 		`{"65":"Supplying hot water","66":"Stopped","67":"Keeping bath temperature"}`,
 	)
-	deviceClassName := deviceClassNames[echonetlite.ClassInstantaneousWaterHeater]
 	prefix := "echonetlite_" + deviceClassName + "_"
 	hotWaterWarmerSetting := newPropertyMetricDescriptorWithValues(0xD2, "hotWaterWarmerSetting",
 		prefix+"hot_water_warmer_setting", "Hot water warmer setting", `{"65":"Hot water warmer operation","66":"Hot water warmer operation resetting"}`)
@@ -99,7 +98,7 @@ func NewInstantaneousWaterHeaterCollector(
 		remainingAutomaticOperationTime, targetBathAdditionalBoilupOperation, bathHotWaterAddition, bathLukewarmWaterFunction, bathWaterVolume1,
 		bathroomPriority, bathWaterVolume3,
 	}
-	superClass := newSuperClassMetrics(deviceClassName)
+	superClass := newSuperClassMetrics("instantaneous_water_heater")
 	descs = append(descs, superClass.descriptors()...)
 	return &InstantaneousWaterHeaterCollector{
 		collector: newCollector(interval, targets, descs, get,

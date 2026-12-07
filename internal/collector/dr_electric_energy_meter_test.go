@@ -31,5 +31,5 @@ echonetlite_dr_electric_energy_meter_independent_operation_electric_energy_joule
 # TYPE echonetlite_dr_electric_energy_meter_independent_operation_electric_power_watts gauge
 echonetlite_dr_electric_energy_meter_independent_operation_electric_power_watts{eoj="028E01",host="192.0.2.10"} 55
 `
-	assertPublishedMetrics(t, NewDRElectricEnergyMeterCollector, echonetlite.ClassDRElectricEnergyMeter, reading, want)
+	assertPublishedMetrics(t, NewDRElectricEnergyMeterCollector, echonetlite.ClassDRElectricEnergyMeter, "dr_electric_energy_meter", reading, want)
 }

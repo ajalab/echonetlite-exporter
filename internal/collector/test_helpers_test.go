@@ -26,6 +26,7 @@ func assertPublishedMetrics[T any, C testCollector](
 	t *testing.T,
 	build func(func(context.Context, string, echonetlite.EOJ) (*T, error), time.Duration, []echonetlite.Device) C,
 	class uint16,
+	wantDeviceClass string,
 	reading *T,
 	want string,
 ) {
@@ -46,7 +47,7 @@ echonetlite_device_fault_status{device_class=%[3]q,eoj=%[1]q,host=%[2]q} 66
 # HELP echonetlite_device_operation_status Operation status. values={"48":"ON","49":"OFF"} EPC=0x80
 # TYPE echonetlite_device_operation_status gauge
 echonetlite_device_operation_status{device_class=%[3]q,eoj=%[1]q,host=%[2]q} 48
-`, device.EOJ().String(), device.Host(), deviceClassNames[class])
+`, device.EOJ().String(), device.Host(), wantDeviceClass)
 	registry := prometheus.NewPedanticRegistry()
 	registry.MustRegister(c)
 	t.Run("MRAConventions", func(t *testing.T) {

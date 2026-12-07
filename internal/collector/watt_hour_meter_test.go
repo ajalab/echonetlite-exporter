@@ -16,5 +16,5 @@ func TestWattHourMeterCollectorPublishesMetrics(t *testing.T) {
 # TYPE echonetlite_watt_hour_meter_electric_energy_joules_total counter
 echonetlite_watt_hour_meter_electric_energy_joules_total{eoj="028001",host="192.0.2.10"} 3600000
 `
-	assertPublishedMetrics(t, NewWattHourMeterCollector, echonetlite.ClassWattHourMeter, reading, want)
+	assertPublishedMetrics(t, NewWattHourMeterCollector, echonetlite.ClassWattHourMeter, "watt_hour_meter", reading, want)
 }

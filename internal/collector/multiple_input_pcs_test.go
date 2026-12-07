@@ -23,5 +23,5 @@ echonetlite_multiple_input_pcs_normal_direction_electric_energy_joules_total{eoj
 # TYPE echonetlite_multiple_input_pcs_reverse_direction_electric_energy_joules_total counter
 echonetlite_multiple_input_pcs_reverse_direction_electric_energy_joules_total{eoj="02A501",host="192.0.2.10"} 72000
 `
-	assertPublishedMetrics(t, NewMultipleInputPCSCollector, echonetlite.ClassMultipleInputPCS, reading, want)
+	assertPublishedMetrics(t, NewMultipleInputPCSCollector, echonetlite.ClassMultipleInputPCS, "multiple_input_pcs", reading, want)
 }

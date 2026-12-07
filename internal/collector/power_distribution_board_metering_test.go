@@ -49,5 +49,5 @@ echonetlite_power_distribution_board_metering_measurement_channel32_joules_total
 # TYPE echonetlite_power_distribution_board_metering_voltage_volts gauge
 echonetlite_power_distribution_board_metering_voltage_volts{eoj="028701",host="192.0.2.10",line_pair="s_t"} 100
 `
-	assertPublishedMetrics(t, NewPowerDistributionBoardMeteringCollector, echonetlite.ClassPowerDistributionBoardMetering, reading, want)
+	assertPublishedMetrics(t, NewPowerDistributionBoardMeteringCollector, echonetlite.ClassPowerDistributionBoardMetering, "power_distribution_board_metering", reading, want)
 }

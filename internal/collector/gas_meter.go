@@ -26,9 +26,8 @@ func NewGasMeterCollector(
 		"Cumulative amount of gas consumption measurement value",
 		deviceLabels,
 	)
-	deviceClassName := deviceClassNames[echonetlite.ClassGasMeter]
 	descs := []metricDescriptor{consumption}
-	superClass := newSuperClassMetrics(deviceClassName)
+	superClass := newSuperClassMetrics("gas_meter")
 	descs = append(descs, superClass.descriptors()...)
 	return &GasMeterCollector{
 		collector: newCollector(interval, targets, descs, get,

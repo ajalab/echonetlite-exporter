@@ -19,5 +19,5 @@ echonetlite_pv_power_generation_electric_energy_of_generation_joules_total{eoj="
 # TYPE echonetlite_pv_power_generation_electric_power_generation_watts gauge
 echonetlite_pv_power_generation_electric_power_generation_watts{eoj="027901",host="192.0.2.10"} 450
 `
-	assertPublishedMetrics(t, NewPVPowerGenerationCollector, echonetlite.ClassPVPowerGeneration, reading, want)
+	assertPublishedMetrics(t, NewPVPowerGenerationCollector, echonetlite.ClassPVPowerGeneration, "pv_power_generation", reading, want)
 }

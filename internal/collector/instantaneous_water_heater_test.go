@@ -44,5 +44,5 @@ echonetlite_instantaneous_water_heater_target_bath_water_temperature_celsius{eoj
 # TYPE echonetlite_instantaneous_water_heater_target_supplied_water_temperature_celsius gauge
 echonetlite_instantaneous_water_heater_target_supplied_water_temperature_celsius{eoj="027201",host="192.0.2.10"} 42
 `
-	assertPublishedMetrics(t, NewInstantaneousWaterHeaterCollector, echonetlite.ClassInstantaneousWaterHeater, reading, want)
+	assertPublishedMetrics(t, NewInstantaneousWaterHeaterCollector, echonetlite.ClassInstantaneousWaterHeater, "instantaneous_water_heater", reading, want)
 }

@@ -13,7 +13,7 @@
 ## ECHONET Lite property reads
 
 - Use the ECHONET Lite MRA property `shortName` for Go identifiers that name a property, including EPC constants, decoded fields, types, variables, and decode functions.
-- Use MRA `propertyName.en` when naming a property in comments. Describe how to interpret the decoded value in comments.
+- Use MRA `propertyName.en` when naming a property in comments.
 - Treat requested EPCs as required unless documented as optional.
 - Return an error for the entire read if a required property is missing or cannot be decoded.
 

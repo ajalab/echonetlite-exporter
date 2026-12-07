@@ -74,20 +74,6 @@ func buildMetricDescriptor(epc uint8, propertyShortName, unit string, reading me
 
 var deviceLabels = []string{"host", "eoj"}
 
-// MRA device class short names in snake case.
-var deviceClassNames = map[uint16]string{
-	echonetlite.ClassPowerDistributionBoardMetering: "power_distribution_board_metering",
-	echonetlite.ClassDRElectricEnergyMeter:          "dr_electric_energy_meter",
-	echonetlite.ClassPVPowerGeneration:              "pv_power_generation",
-	echonetlite.ClassStorageBattery:                 "storage_battery",
-	echonetlite.ClassMultipleInputPCS:               "multiple_input_pcs",
-	echonetlite.ClassInstantaneousWaterHeater:       "instantaneous_water_heater",
-	echonetlite.ClassWattHourMeter:                   "watt_hour_meter",
-	echonetlite.ClassWaterFlowMeter:                  "water_flow_meter",
-	echonetlite.ClassGasMeter:                        "gas_meter",
-	echonetlite.ClassHybridWaterHeater:               "hybrid_water_heater",
-}
-
 const (
 	joulesPerWattHour     = 3_600
 	joulesPerKilowattHour = 3_600_000

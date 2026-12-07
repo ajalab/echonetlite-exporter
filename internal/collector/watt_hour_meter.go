@@ -26,9 +26,8 @@ func NewWattHourMeterCollector(
 		"Cumulative amounts of electric energy measurement value",
 		deviceLabels,
 	)
-	deviceClassName := deviceClassNames[echonetlite.ClassWattHourMeter]
 	descs := []metricDescriptor{energy}
-	superClass := newSuperClassMetrics(deviceClassName)
+	superClass := newSuperClassMetrics("watt_hour_meter")
 	descs = append(descs, superClass.descriptors()...)
 	return &WattHourMeterCollector{
 		collector: newCollector(interval, targets, descs, get,
