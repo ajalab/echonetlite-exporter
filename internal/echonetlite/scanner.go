@@ -44,15 +44,15 @@ func (c NodeProfileClient) Scan(ctx context.Context) ([]Node, error) {
 }
 
 func decodeNodeProfile(req Frame, res *Frame) (NodeProfile, error) {
-	values, err := getResponseValues(req, res)
+	edtByEPC, err := getResponseEDTByEPC(req, res)
 	if err != nil {
 		return NodeProfile{}, err
 	}
-	status, err := decodeByte(values[0x80], 0x30, 0x31)
+	status, err := decodeByte(edtByEPC[0x80], 0x30, 0x31)
 	if err != nil {
 		return NodeProfile{}, fmt.Errorf("operating status (EPC 0x80): %w", err)
 	}
-	selfNodeInstanceListSEDT := values[0xD6]
+	selfNodeInstanceListSEDT := edtByEPC[0xD6]
 	if len(selfNodeInstanceListSEDT) == 0 || len(selfNodeInstanceListSEDT) != 1+3*int(selfNodeInstanceListSEDT[0]) {
 		return NodeProfile{}, fmt.Errorf("invalid Self-node instance list S length (EPC 0xD6)")
 	}
