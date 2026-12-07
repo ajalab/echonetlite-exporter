@@ -15,7 +15,7 @@ const (
 	ClassHybridWaterHeater              = 0x02A6
 )
 
-// EOJ represents an ECHONET Lite object identifier.
+// EOJ is the three-byte ECHONET Object Code.
 type EOJ [3]byte
 
 func (e EOJ) String() string {
