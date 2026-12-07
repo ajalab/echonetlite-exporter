@@ -1,5 +1,9 @@
 # AGENTS.md
 
+## Compatibility policy
+
+- While the major version is `0`, breaking changes are allowed. Do not prioritize backward compatibility during this period.
+
 ## Identifier naming
 
 - Use the full terms from the [ECHONET Lite glossary](GLOSSARY.md) when naming identifiers. For example, use `deviceObject` for “Device Object” in a Go variable name.
@@ -31,4 +35,4 @@
 - For enumerated device metrics, insert ` values={...}` before the EPC. Use a compact JSON object with exported sample values as decimal keys and MRA `descriptions.en` as values. For MRA ranges, use inclusive decimal range keys such as `"10...19"`.
 - By default, export one time series per device object instance and property.
 - Do not use MRA property values as metric label values.
-- Preserve the names, labels, units, and types of existing metrics.
+- Once the major version is `1` or higher, preserve the names, labels, units, and types of existing metrics.
