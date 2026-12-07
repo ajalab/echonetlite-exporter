@@ -84,7 +84,7 @@ func NewExporter(conn *echonetlite.Connection, targets map[uint16][]echonetlite.
 	}
 }
 
-func (e *Exporter) RegisterMetrics() {
+func (e *Exporter) RegisterCollectors() {
 	for _, c := range e.collectors {
 		prometheus.MustRegister(c)
 	}
@@ -149,7 +149,7 @@ func main() {
 	}
 
 	exporter := NewExporter(conn, targets)
-	exporter.RegisterMetrics()
+	exporter.RegisterCollectors()
 	exporter.Start(ctx)
 
 	sigCh := make(chan os.Signal, 1)
