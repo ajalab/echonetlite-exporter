@@ -35,4 +35,3 @@
 - For enumerated device metrics, insert ` values={...}` before the EPC. Use a compact JSON object with exported sample values as decimal keys and MRA `descriptions.en` as values. For MRA ranges, use inclusive decimal range keys such as `"10...19"`.
 - By default, export one time series per device object instance and property.
 - Do not use MRA property values as metric label values.
-- Once the major version is `1` or higher, preserve the names, labels, units, and types of existing metrics.
