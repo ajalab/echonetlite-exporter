@@ -11,8 +11,8 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 )
 
-// collector publishes the last successful collection from each device object.
-type collector struct {
+// deviceObjectCollector publishes the last successful collection from each device object.
+type deviceObjectCollector struct {
 	interval time.Duration
 	targets  []echonetlite.DeviceObject
 	descs    []metricDescriptor
@@ -79,13 +79,13 @@ const (
 	joulesPerKilowattHour = 3_600_000
 )
 
-func newCollector[T any](
+func newDeviceObjectCollector[T any](
 	interval time.Duration,
 	targets []echonetlite.DeviceObject,
 	descs []metricDescriptor,
 	get func(context.Context, string, echonetlite.EOJ) (*T, error),
 	toMetrics func(echonetlite.DeviceObject, *T) []prometheus.Metric,
-) *collector {
+) *deviceObjectCollector {
 	successDescs := make(map[echonetlite.DeviceObject]*prometheus.Desc, len(targets))
 	for _, deviceObject := range targets {
 		// Fixed device object labels give each collector a distinct descriptor for this family.
@@ -95,7 +95,7 @@ func newCollector[T any](
 			nil, prometheus.Labels{"host": deviceObject.Host(), "eoj": deviceObject.EOJ().String()},
 		)
 	}
-	return &collector{
+	return &deviceObjectCollector{
 		interval:     interval,
 		targets:      targets,
 		descs:        descs,
@@ -111,11 +111,11 @@ func newCollector[T any](
 	}
 }
 
-func (c *collector) Start(ctx context.Context) {
+func (c *deviceObjectCollector) Start(ctx context.Context) {
 	go c.run(ctx)
 }
 
-func (c *collector) run(ctx context.Context) {
+func (c *deviceObjectCollector) run(ctx context.Context) {
 	ticker := time.NewTicker(c.interval)
 	defer ticker.Stop()
 
@@ -130,7 +130,7 @@ func (c *collector) run(ctx context.Context) {
 	}
 }
 
-func (c *collector) Describe(ch chan<- *prometheus.Desc) {
+func (c *deviceObjectCollector) Describe(ch chan<- *prometheus.Desc) {
 	for _, desc := range c.successDescs {
 		ch <- desc
 	}
@@ -139,7 +139,7 @@ func (c *collector) Describe(ch chan<- *prometheus.Desc) {
 	}
 }
 
-func (c *collector) Collect(ch chan<- prometheus.Metric) {
+func (c *deviceObjectCollector) Collect(ch chan<- prometheus.Metric) {
 	c.mu.RLock()
 	var metrics []prometheus.Metric
 	for _, samples := range c.metrics {
@@ -153,7 +153,7 @@ func (c *collector) Collect(ch chan<- prometheus.Metric) {
 	}
 }
 
-func (c *collector) collect(ctx context.Context) {
+func (c *deviceObjectCollector) collect(ctx context.Context) {
 	for _, deviceObject := range c.targets {
 		if ctx.Err() != nil {
 			return

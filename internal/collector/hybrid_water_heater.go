@@ -10,7 +10,7 @@ import (
 
 // HybridWaterHeaterCollector collects and publishes metrics for its ECHONET Lite class.
 type HybridWaterHeaterCollector struct {
-	*collector
+	*deviceObjectCollector
 }
 
 // NewHybridWaterHeaterCollector creates a HybridWaterHeaterCollector.
@@ -78,7 +78,7 @@ func NewHybridWaterHeaterCollector(
 	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &HybridWaterHeaterCollector{
-		collector: newCollector(interval, targets, descs, get,
+		deviceObjectCollector: newDeviceObjectCollector(interval, targets, descs, get,
 			func(deviceObject echonetlite.DeviceObject, reading *echonetlite.HybridWaterHeater) []prometheus.Metric {
 				// TODO: Migrate these legacy 0/1 state metrics to ECHONET Lite numeric codes.
 				host, eoj := deviceObject.Host(), deviceObject.EOJ().String()

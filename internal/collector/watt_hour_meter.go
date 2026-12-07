@@ -10,7 +10,7 @@ import (
 
 // WattHourMeterCollector collects and publishes metrics for its ECHONET Lite class.
 type WattHourMeterCollector struct {
-	*collector
+	*deviceObjectCollector
 }
 
 // NewWattHourMeterCollector creates a WattHourMeterCollector.
@@ -30,7 +30,7 @@ func NewWattHourMeterCollector(
 	superClass := newSuperClassMetrics("watt_hour_meter")
 	descs = append(descs, superClass.descriptors()...)
 	return &WattHourMeterCollector{
-		collector: newCollector(interval, targets, descs, get,
+		deviceObjectCollector: newDeviceObjectCollector(interval, targets, descs, get,
 			func(deviceObject echonetlite.DeviceObject, reading *echonetlite.WattHourMeter) []prometheus.Metric {
 				host, eoj := deviceObject.Host(), deviceObject.EOJ().String()
 				metrics := []prometheus.Metric{

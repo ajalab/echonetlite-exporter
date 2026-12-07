@@ -53,7 +53,7 @@ func TestCollectorRetainsFailedReadAndReplacesSuccessfulRead(t *testing.T) {
 	firstValue, secondValue := new(float64(0)), new(float64(42))
 	var firstErr error
 	valueDesc := prometheus.NewDesc("test_reading", "Test reading.", deviceObjectLabels, nil)
-	c := newCollector(time.Second, []echonetlite.DeviceObject{first, second}, []metricDescriptor{{desc: valueDesc}},
+	c := newDeviceObjectCollector(time.Second, []echonetlite.DeviceObject{first, second}, []metricDescriptor{{desc: valueDesc}},
 		func(_ context.Context, _ string, eoj echonetlite.EOJ) (*reading, error) {
 			if eoj == first.EOJ() {
 				return &reading{value: firstValue}, firstErr
@@ -124,7 +124,7 @@ func TestCollectorStartsImmediatelyAndStopsOnCancellation(t *testing.T) {
 		second := echonetlite.NewDeviceObject("192.0.2.10", echonetlite.EOJ{0x02, 0x82, 0x02})
 		calls := make(chan echonetlite.EOJ, 4)
 		callCount := 0
-		c := newCollector(time.Minute, []echonetlite.DeviceObject{first, second}, nil,
+		c := newDeviceObjectCollector(time.Minute, []echonetlite.DeviceObject{first, second}, nil,
 			func(ctx context.Context, host string, eoj echonetlite.EOJ) (*float64, error) {
 				if host != first.Host() {
 					t.Fatalf("Get host = %q, want %q", host, first.Host())

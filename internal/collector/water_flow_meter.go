@@ -10,7 +10,7 @@ import (
 
 // WaterFlowMeterCollector collects and publishes metrics for its ECHONET Lite class.
 type WaterFlowMeterCollector struct {
-	*collector
+	*deviceObjectCollector
 }
 
 // NewWaterFlowMeterCollector creates a WaterFlowMeterCollector.
@@ -40,7 +40,7 @@ func NewWaterFlowMeterCollector(
 	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &WaterFlowMeterCollector{
-		collector: newCollector(interval, targets, descs, get,
+		deviceObjectCollector: newDeviceObjectCollector(interval, targets, descs, get,
 			func(deviceObject echonetlite.DeviceObject, reading *echonetlite.WaterFlowMeter) []prometheus.Metric {
 				host, eoj := deviceObject.Host(), deviceObject.EOJ().String()
 				metrics := []prometheus.Metric{

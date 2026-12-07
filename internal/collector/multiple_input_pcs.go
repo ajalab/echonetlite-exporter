@@ -10,7 +10,7 @@ import (
 
 // MultipleInputPCSCollector collects and publishes metrics for its ECHONET Lite class.
 type MultipleInputPCSCollector struct {
-	*collector
+	*deviceObjectCollector
 }
 
 // NewMultipleInputPCSCollector creates a MultipleInputPCSCollector.
@@ -51,7 +51,7 @@ func NewMultipleInputPCSCollector(
 	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &MultipleInputPCSCollector{
-		collector: newCollector(interval, targets, descs, get,
+		deviceObjectCollector: newDeviceObjectCollector(interval, targets, descs, get,
 			func(deviceObject echonetlite.DeviceObject, reading *echonetlite.MultipleInputPCS) []prometheus.Metric {
 				host, eoj := deviceObject.Host(), deviceObject.EOJ().String()
 				metrics := []prometheus.Metric{

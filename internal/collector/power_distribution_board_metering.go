@@ -11,7 +11,7 @@ import (
 
 // PowerDistributionBoardMeteringCollector collects and publishes metrics for its ECHONET Lite class.
 type PowerDistributionBoardMeteringCollector struct {
-	*collector
+	*deviceObjectCollector
 }
 
 // NewPowerDistributionBoardMeteringCollector creates a PowerDistributionBoardMeteringCollector.
@@ -87,7 +87,7 @@ func NewPowerDistributionBoardMeteringCollector(
 	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &PowerDistributionBoardMeteringCollector{
-		collector: newCollector(interval, targets, descs, get,
+		deviceObjectCollector: newDeviceObjectCollector(interval, targets, descs, get,
 			func(deviceObject echonetlite.DeviceObject, reading *echonetlite.PowerDistributionBoardMetering) []prometheus.Metric {
 				host, eoj := deviceObject.Host(), deviceObject.EOJ().String()
 				var metrics []prometheus.Metric

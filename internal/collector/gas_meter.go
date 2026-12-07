@@ -10,7 +10,7 @@ import (
 
 // GasMeterCollector collects and publishes metrics for its ECHONET Lite class.
 type GasMeterCollector struct {
-	*collector
+	*deviceObjectCollector
 }
 
 // NewGasMeterCollector creates a GasMeterCollector.
@@ -30,7 +30,7 @@ func NewGasMeterCollector(
 	superClass := newSuperClassMetrics("gas_meter")
 	descs = append(descs, superClass.descriptors()...)
 	return &GasMeterCollector{
-		collector: newCollector(interval, targets, descs, get,
+		deviceObjectCollector: newDeviceObjectCollector(interval, targets, descs, get,
 			func(deviceObject echonetlite.DeviceObject, reading *echonetlite.GasMeter) []prometheus.Metric {
 				host, eoj := deviceObject.Host(), deviceObject.EOJ().String()
 				metrics := []prometheus.Metric{

@@ -10,7 +10,7 @@ import (
 
 // DRElectricEnergyMeterCollector collects and publishes metrics for its ECHONET Lite class.
 type DRElectricEnergyMeterCollector struct {
-	*collector
+	*deviceObjectCollector
 }
 
 // NewDRElectricEnergyMeterCollector creates a DRElectricEnergyMeterCollector.
@@ -65,7 +65,7 @@ func NewDRElectricEnergyMeterCollector(
 	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &DRElectricEnergyMeterCollector{
-		collector: newCollector(interval, targets, descs, get,
+		deviceObjectCollector: newDeviceObjectCollector(interval, targets, descs, get,
 			func(deviceObject echonetlite.DeviceObject, reading *echonetlite.DRElectricEnergyMeter) []prometheus.Metric {
 				host, eoj := deviceObject.Host(), deviceObject.EOJ().String()
 				scale := reading.CumulativeAmountsOfElectricEnergyUnit * joulesPerKilowattHour

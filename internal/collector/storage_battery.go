@@ -10,7 +10,7 @@ import (
 
 // StorageBatteryCollector collects and publishes metrics for its ECHONET Lite class.
 type StorageBatteryCollector struct {
-	*collector
+	*deviceObjectCollector
 }
 
 // NewStorageBatteryCollector creates a StorageBatteryCollector.
@@ -146,7 +146,7 @@ func NewStorageBatteryCollector(
 	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &StorageBatteryCollector{
-		collector: newCollector(interval, targets, descs, get,
+		deviceObjectCollector: newDeviceObjectCollector(interval, targets, descs, get,
 			func(deviceObject echonetlite.DeviceObject, reading *echonetlite.StorageBattery) []prometheus.Metric {
 				host, eoj := deviceObject.Host(), deviceObject.EOJ().String()
 				metrics := []prometheus.Metric{

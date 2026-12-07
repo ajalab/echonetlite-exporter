@@ -10,7 +10,7 @@ import (
 
 // PVPowerGenerationCollector collects and publishes metrics for its ECHONET Lite class.
 type PVPowerGenerationCollector struct {
-	*collector
+	*deviceObjectCollector
 }
 
 // NewPVPowerGenerationCollector creates a PVPowerGenerationCollector.
@@ -69,7 +69,7 @@ func NewPVPowerGenerationCollector(
 	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &PVPowerGenerationCollector{
-		collector: newCollector(interval, targets, descs, get,
+		deviceObjectCollector: newDeviceObjectCollector(interval, targets, descs, get,
 			func(deviceObject echonetlite.DeviceObject, reading *echonetlite.PVPowerGeneration) []prometheus.Metric {
 				host, eoj := deviceObject.Host(), deviceObject.EOJ().String()
 				metrics := []prometheus.Metric{

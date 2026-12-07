@@ -18,7 +18,7 @@ type testCollector interface {
 	metricDescriptors() []metricDescriptor
 }
 
-func (c *collector) metricDescriptors() []metricDescriptor {
+func (c *deviceObjectCollector) metricDescriptors() []metricDescriptor {
 	return c.descs
 }
 
