@@ -21,7 +21,7 @@ func TestInstantaneousWaterHeaterGetUsesAIFPropertyGroup(t *testing.T) {
 		propertyExchange{[]uint8{0xEA}, 0x52, []Property{testProperty(0xEA)}},
 		propertyExchange{[]uint8{0xEB}, 0x72, []Property{testProperty(0xEB, 0x41)}},
 		propertyExchange{[]uint8{0xEF}, 0x72, []Property{testProperty(0xEF, 0x43)}},
-		propertyExchange{[]uint8{0x80, 0x88}, 0x72, []Property{testProperty(0x80, 0x30), testProperty(0x88, 0x42)}},
+		propertyExchange{[]uint8{0x80, 0x88, 0x82, 0x8A}, 0x72, []Property{testProperty(0x80, 0x30), testProperty(0x88, 0x42), testProperty(0x82, 0, 0, 'R', 3), testProperty(0x8A, 0, 1, 0x23)}},
 		propertyExchange{[]uint8{0xDB}, 0x72, []Property{testProperty(0xDB, 0xFF, 0xFF)}},
 		propertyExchange{[]uint8{0xE7}, 0x72, []Property{testProperty(0xE7, 227)}},
 	)
@@ -51,7 +51,7 @@ func TestInstantaneousWaterHeaterGetSkipsUnsupportedOptionalProperties(t *testin
 	conn := newPropertyTestConnection(t, eoj,
 		propertyExchange{[]uint8{0x9F}, 0x72, []Property{testProperty(0x9F, 3, 0x9F, 0xD0, 0xE2)}},
 		propertyExchange{[]uint8{0xD0, 0xE2}, 0x72, []Property{testProperty(0xD0, 0x41), testProperty(0xE2, 0x42)}},
-		propertyExchange{[]uint8{0x80, 0x88}, 0x72, []Property{testProperty(0x80, 0x30), testProperty(0x88, 0x42)}},
+		propertyExchange{[]uint8{0x80, 0x88, 0x82, 0x8A}, 0x72, []Property{testProperty(0x80, 0x30), testProperty(0x88, 0x42), testProperty(0x82, 0, 0, 'R', 3), testProperty(0x8A, 0, 1, 0x23)}},
 	)
 	got, err := NewInstantaneousWaterHeaterClient(conn).Get(t.Context(), "127.0.0.1", eoj)
 	if err != nil || got.AutomaticBathOperation != nil {
@@ -77,7 +77,7 @@ func TestInstantaneousWaterHeaterGetSkipsOutOfRangeBathVolumes(t *testing.T) {
 			conn := newPropertyTestConnection(t, eoj,
 				propertyExchange{[]uint8{0x9F}, 0x72, []Property{testProperty(0x9F, 5, 0x9F, 0xD0, 0xE2, 0xE7, 0xEE)}},
 				propertyExchange{[]uint8{0xD0, 0xE2}, 0x72, []Property{testProperty(0xD0, 0x41), testProperty(0xE2, 0x42)}},
-				propertyExchange{[]uint8{0x80, 0x88}, 0x72, []Property{testProperty(0x80, 0x30), testProperty(0x88, 0x42)}},
+				propertyExchange{[]uint8{0x80, 0x88, 0x82, 0x8A}, 0x72, []Property{testProperty(0x80, 0x30), testProperty(0x88, 0x42), testProperty(0x82, 0, 0, 'R', 3), testProperty(0x8A, 0, 1, 0x23)}},
 				propertyExchange{[]uint8{0xE7}, 0x72, []Property{tc.volume1}},
 				propertyExchange{[]uint8{0xEE}, 0x72, []Property{tc.volume3}},
 			)
@@ -146,12 +146,12 @@ func TestInstantaneousWaterHeaterGetSkipsInvalidOptionalProperties(t *testing.T)
 			if tc.epc != 0xE3 && tc.epc != 0xE7 && tc.epc != 0xEE {
 				exchanges = append(exchanges, optional)
 			}
-			exchanges = append(exchanges, propertyExchange{[]uint8{0x80, 0x88}, 0x72, []Property{testProperty(0x80, 0x30), testProperty(0x88, 0x42)}})
+			exchanges = append(exchanges, propertyExchange{[]uint8{0x80, 0x88, 0x82, 0x8A}, 0x72, []Property{testProperty(0x80, 0x30), testProperty(0x88, 0x42), testProperty(0x82, 0, 0, 'R', 3), testProperty(0x8A, 0, 1, 0x23)}})
 			if tc.epc == 0xE7 || tc.epc == 0xEE {
 				exchanges = append(exchanges, optional)
 			}
 			want := &InstantaneousWaterHeater{
-				SuperClass:            SuperClass{OperationStatus: new(uint8(0x30)), FaultStatus: new(uint8(0x42))},
+				SuperClass:            testSuperClass('R', 3),
 				HotWaterHeatingStatus: 0x41, BathWaterHeatingStatus: 0x42,
 			}
 			conn := newPropertyTestConnection(t, eoj, exchanges...)

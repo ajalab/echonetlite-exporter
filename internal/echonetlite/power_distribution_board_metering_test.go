@@ -15,16 +15,18 @@ func TestPowerDistributionBoardMeteringGet(t *testing.T) {
 		propertyExchange{[]uint8{0xC2}, 0x72, []Property{testProperty(0xC2, 0x01)}},
 		propertyExchange{[]uint8{0xB3}, 0x72, []Property{testProperty(0xB3, 2, 2, 0, 0, 0, 5, 0xFF, 0xFF, 0xFF, 0xFE)}},
 		propertyExchange{[]uint8{0xB7}, 0x72, []Property{testProperty(0xB7, 4, 2, 0xFF, 0xFF, 0xFF, 0x9C, 0x80, 0, 0, 0)}},
-		propertyExchange{[]uint8{0x80, 0x88, 0xC0, 0xC1}, 0x72, []Property{
+		propertyExchange{[]uint8{0x80, 0x88, 0x82, 0x8A, 0xC0, 0xC1}, 0x72, []Property{
 			testProperty(0x80, 0x30),
 			testProperty(0x88, 0x42),
+			testProperty(0x82, 0, 0, 'R', 3),
+			testProperty(0x8A, 0, 1, 0x23),
 			testProperty(0xC0, 0xFF, 0xFF, 0xFF, 0xFE),
 			testProperty(0xC1, 0, 0, 0, 1),
 		}},
 	)
 	got, err := NewPowerDistributionBoardMeteringClient(conn).Get(t.Context(), "127.0.0.1", eoj)
 	want := &PowerDistributionBoardMetering{
-		SuperClass:                               SuperClass{OperationStatus: new(uint8(0x30)), FaultStatus: new(uint8(0x42))},
+		SuperClass:                               testSuperClass('R', 3),
 		ReverseDirectionCumulativeElectricEnergy: new(uint32(1)),
 		UnitForCumulativeElectricEnergy:          0.1,
 		CumulativeElectricEnergyListSimplex: CumulativeElectricEnergyListSimplex{
@@ -45,16 +47,18 @@ func TestPowerDistributionBoardMeteringGetOptionalLists(t *testing.T) {
 		propertyExchange{[]uint8{0x9F}, 0x72, []Property{testProperty(0x9F, 3, 0x9F, 0xB3, 0xC2)}},
 		propertyExchange{[]uint8{0xC2}, 0x72, []Property{testProperty(0xC2, 0x00)}},
 		propertyExchange{[]uint8{0xB3}, 0x72, []Property{testProperty(0xB3, 0xFD, 0xFD, 0xFF, 0xFF, 0xFF, 0xFE)}},
-		propertyExchange{[]uint8{0x80, 0x88, 0xC0, 0xC1}, 0x72, []Property{
+		propertyExchange{[]uint8{0x80, 0x88, 0x82, 0x8A, 0xC0, 0xC1}, 0x72, []Property{
 			testProperty(0x80, 0x30),
 			testProperty(0x88, 0x42),
+			testProperty(0x82, 0, 0, 'R', 3),
+			testProperty(0x8A, 0, 1, 0x23),
 			testProperty(0xC0, 0xFF, 0xFF, 0xFF, 0xFE),
 			testProperty(0xC1, 0, 0, 0, 1),
 		}},
 	)
 	got, err := NewPowerDistributionBoardMeteringClient(conn).Get(t.Context(), "127.0.0.1", eoj)
 	want := &PowerDistributionBoardMetering{
-		SuperClass:                               SuperClass{OperationStatus: new(uint8(0x30)), FaultStatus: new(uint8(0x42))},
+		SuperClass:                               testSuperClass('R', 3),
 		UnitForCumulativeElectricEnergy:          1,
 		ReverseDirectionCumulativeElectricEnergy: new(uint32(1)),
 	}
@@ -81,13 +85,13 @@ func TestPowerDistributionBoardMeteringGetSkipsInvalidSimplexEnergy(t *testing.T
 				propertyExchange{[]uint8{0x9F}, 0x72, []Property{testProperty(0x9F, 3, 0x9F, 0xB3, 0xC2)}},
 				propertyExchange{[]uint8{0xC2}, 0x72, []Property{testProperty(0xC2, 0x00)}},
 				propertyExchange{[]uint8{0xB3}, 0x72, []Property{testProperty(0xB3, tc.edt...)}},
-				propertyExchange{[]uint8{0x80, 0x88, 0xC0, 0xC1}, 0x72, []Property{
-					testProperty(0x80, 0x30), testProperty(0x88, 0x42),
+				propertyExchange{[]uint8{0x80, 0x88, 0x82, 0x8A, 0xC0, 0xC1}, 0x72, []Property{
+					testProperty(0x80, 0x30), testProperty(0x88, 0x42), testProperty(0x82, 0, 0, 'R', 3), testProperty(0x8A, 0, 1, 0x23),
 					testProperty(0xC0, 0, 0, 0, 1), testProperty(0xC1, 0, 0, 0, 2),
 				}},
 			)
 			want := &PowerDistributionBoardMetering{
-				SuperClass:                               SuperClass{OperationStatus: new(uint8(0x30)), FaultStatus: new(uint8(0x42))},
+				SuperClass:                               testSuperClass('R', 3),
 				UnitForCumulativeElectricEnergy:          1,
 				NormalDirectionCumulativeElectricEnergy:  new(uint32(1)),
 				ReverseDirectionCumulativeElectricEnergy: new(uint32(2)),
@@ -106,9 +110,11 @@ func TestPowerDistributionBoardMeteringGetCompoundMeasurements(t *testing.T) {
 			testProperty(0x9F, 15, 0x80, 0x88, 0x9F, 0xB1, 0xB5, 0xBA, 0xBC, 0xBE, 0xC0, 0xC1, 0xC2, 0xC6, 0xC7, 0xC8, 0xEF),
 		}},
 		propertyExchange{[]uint8{0xC2}, 0x72, []Property{testProperty(0xC2, 0x02)}},
-		propertyExchange{[]uint8{0x80, 0x88, 0xB1, 0xC0, 0xC1, 0xC6, 0xC7, 0xC8, 0xEF}, 0x72, []Property{
+		propertyExchange{[]uint8{0x80, 0x88, 0x82, 0x8A, 0xB1, 0xC0, 0xC1, 0xC6, 0xC7, 0xC8, 0xEF}, 0x72, []Property{
 			testProperty(0x80, 0x30),
 			testProperty(0x88, 0x42),
+			testProperty(0x82, 0, 0, 'R', 3),
+			testProperty(0x8A, 0, 1, 0x23),
 			testProperty(0xB1, 0xFD),
 			testProperty(0xC0, 0, 0, 0, 0),
 			testProperty(0xC1, 0xFF, 0xFF, 0xFF, 0xFE),
@@ -127,7 +133,7 @@ func TestPowerDistributionBoardMeteringGetCompoundMeasurements(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := &PowerDistributionBoardMetering{
-		SuperClass:                              SuperClass{OperationStatus: new(uint8(0x30)), FaultStatus: new(uint8(0x42))},
+		SuperClass:                              testSuperClass('R', 3),
 		UnitForCumulativeElectricEnergy:         0.01,
 		NormalDirectionCumulativeElectricEnergy: new(uint32(0)),
 		InstantaneousCurrent:                    &CurrentPhases{RPhase: new(int16(-50))},
@@ -159,15 +165,15 @@ func TestPowerDistributionBoardMeteringGetSkipsInvalidDuplexEnergy(t *testing.T)
 	conn := newPropertyTestConnection(t, eoj,
 		propertyExchange{[]uint8{0x9F}, 0x72, []Property{testProperty(0x9F, 4, 0x9F, 0xBA, 0xBC, 0xC2)}},
 		propertyExchange{[]uint8{0xC2}, 0x72, []Property{testProperty(0xC2, 0x01)}},
-		propertyExchange{[]uint8{0x80, 0x88, 0xC0, 0xC1}, 0x72, []Property{
-			testProperty(0x80, 0x30), testProperty(0x88, 0x42),
+		propertyExchange{[]uint8{0x80, 0x88, 0x82, 0x8A, 0xC0, 0xC1}, 0x72, []Property{
+			testProperty(0x80, 0x30), testProperty(0x88, 0x42), testProperty(0x82, 0, 0, 'R', 3), testProperty(0x8A, 0, 1, 0x23),
 			testProperty(0xC0, 0, 0, 0, 5), testProperty(0xC1, 0, 0, 0, 1),
 		}},
 		propertyExchange{[]uint8{0xBA}, 0x72, []Property{testProperty(0xBA, 3)}},
 		propertyExchange{[]uint8{0xBC}, 0x72, []Property{testProperty(0xBC, 3, 1, 0, 15, 0x7F, 0xFE)}},
 	)
 	want := &PowerDistributionBoardMetering{
-		SuperClass:                               SuperClass{OperationStatus: new(uint8(0x30)), FaultStatus: new(uint8(0x42))},
+		SuperClass:                               testSuperClass('R', 3),
 		UnitForCumulativeElectricEnergy:          0.1,
 		NormalDirectionCumulativeElectricEnergy:  new(uint32(5)),
 		ReverseDirectionCumulativeElectricEnergy: new(uint32(1)),

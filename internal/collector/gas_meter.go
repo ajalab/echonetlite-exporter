@@ -26,9 +26,9 @@ func NewGasMeterCollector(
 		"Cumulative amount of gas consumption measurement value",
 		deviceLabels,
 	)
-	const prefix = "echonetlite_gas_meter_"
-	superClass := newSuperClassMetrics(prefix, superClassOperationStatusValues)
-	descs := append([]metricDescriptor{consumption}, superClass.descriptors()...)
+	descs := []metricDescriptor{consumption}
+	superClass := newSuperClassMetrics("gas_meter")
+	descs = append(descs, superClass.descriptors()...)
 	return &GasMeterCollector{
 		collector: newCollector(interval, targets, descs, get,
 			func(device echonetlite.Device, reading *echonetlite.GasMeter) []prometheus.Metric {

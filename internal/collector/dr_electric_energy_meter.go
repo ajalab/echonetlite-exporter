@@ -54,14 +54,15 @@ func NewDRElectricEnergyMeterCollector(
 		"Measured cumulative amounts of electric energy (output during a power outage)",
 		deviceLabels,
 	)
-	const prefix = "echonetlite_dr_electric_energy_meter_"
+	const deviceClassName = "dr_electric_energy_meter"
+	prefix := "echonetlite_" + deviceClassName + "_"
 	timeSynchronizationStatus := newPropertyMetricDescriptorWithValues(0xDB, "timeSynchronizationStatus",
 		prefix+"time_synchronization_status", "Time synchronization status", `{"0":"no time synchronization","1":"time synchronization successful","2":"time synchronization failed","255":"time synchronization function not implemented"}`)
-	superClass := newSuperClassMetrics(prefix, superClassOperationStatusValues)
 	descs := []metricDescriptor{
 		acPower, independentPower, inputEnergy, outputEnergy, independentEnergy,
 		timeSynchronizationStatus,
 	}
+	superClass := newSuperClassMetrics(deviceClassName)
 	descs = append(descs, superClass.descriptors()...)
 	return &DRElectricEnergyMeterCollector{
 		collector: newCollector(interval, targets, descs, get,

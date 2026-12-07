@@ -15,7 +15,7 @@ func TestMultipleInputPCSGet(t *testing.T) {
 		testProperty(0xE7, 0xFF, 0xFF, 0xFF, 0x9C),
 	}
 	want := MultipleInputPCS{
-		SuperClass:                       SuperClass{OperationStatus: new(uint8(0x30)), FaultStatus: new(uint8(0x42))},
+		SuperClass:                       testSuperClass('R', 3),
 		PowerSystemInterconnectionStatus: new(uint8(2)),
 		NormalDirectionElectricEnergy:    200, ReverseDirectionElectricEnergy: 100, InstantaneousElectricPower: -100,
 	}
@@ -26,9 +26,11 @@ func TestMultipleInputPCSGet(t *testing.T) {
 			propertyExchange{[]uint8{0x9F}, 0x72, []Property{
 				testProperty(0x9F, 9, 0x80, 0x88, 0x89, 0x9F, 0xD0, 0xE0, 0xE3, 0xE7, 0xE8),
 			}},
-			propertyExchange{[]uint8{0x80, 0x88, 0x89, 0xD0}, 0x72, []Property{
+			propertyExchange{[]uint8{0x80, 0x88, 0x82, 0x8A, 0x89, 0xD0}, 0x72, []Property{
 				testProperty(0x80, 0x30),
 				testProperty(0x88, 0x42),
+				testProperty(0x82, 0, 0, 'R', 3),
+				testProperty(0x8A, 0, 1, 0x23),
 				testProperty(0x89, 0, 0),
 				testProperty(0xD0, 2),
 			}},

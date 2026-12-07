@@ -26,9 +26,9 @@ func NewWattHourMeterCollector(
 		"Cumulative amounts of electric energy measurement value",
 		deviceLabels,
 	)
-	const prefix = "echonetlite_watt_hour_meter_"
-	superClass := newSuperClassMetrics(prefix, superClassOperationStatusValues)
-	descs := append([]metricDescriptor{energy}, superClass.descriptors()...)
+	descs := []metricDescriptor{energy}
+	superClass := newSuperClassMetrics("watt_hour_meter")
+	descs = append(descs, superClass.descriptors()...)
 	return &WattHourMeterCollector{
 		collector: newCollector(interval, targets, descs, get,
 			func(device echonetlite.Device, reading *echonetlite.WattHourMeter) []prometheus.Metric {

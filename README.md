@@ -43,12 +43,20 @@ echonetlite-exporter
 
 ### Common device properties
 
-These families use the prefix of each supported class.
+Common metrics use the `echonetlite_device_` prefix and the labels `host`, `eoj`, and `device_class`. The `device_class` label uses the ECHONET Lite MRA `shortName` of the device class in `snake_case`, such as `gas_meter`. A device publishes a series for an optional property when a reading is available.
 
 | Metric family | ECHONET Lite property (`shortName`) | EPC |
 | --- | --- | --- |
-| `<prefix>_operation_status` | `operationStatus` | `0x80` |
-| `<prefix>_fault_status` | `faultStatus` | `0x88` |
+| `echonetlite_device_operation_status` | `operationStatus` | `0x80` |
+| `echonetlite_device_electric_power_consumption_watts` | `instantaneousElectricPowerConsumption` | `0x84` |
+| `echonetlite_device_consumed_electric_energy_joules_total` | `consumedCumulativeElectricEnergy` | `0x85` |
+| `echonetlite_device_current_limit_ratio` | `currentLimit` | `0x87` |
+| `echonetlite_device_fault_status` | `faultStatus` | `0x88` |
+| `echonetlite_device_fault_description` | `faultDescription` | `0x89` |
+| `echonetlite_device_power_saving` | `powerSaving` | `0x8F` |
+| `echonetlite_device_power_limit_watts` | `powerLimit` | `0x99` |
+| `echonetlite_device_hour_meter_seconds_total` | `hourMeter` | `0x9A` |
+| `echonetlite_device_info` | `protocol`, `manufacturer`, `productCode` | `0x82`, `0x8A`, `0x8C` |
 
 ### 住宅用太陽光発電 (Household solar power generation, `0x0279`)
 
@@ -56,7 +64,6 @@ Metric names use the `echonetlite_pv_power_generation` prefix.
 
 | Metric family | ECHONET Lite property (`shortName`) | EPC |
 | --- | --- | --- |
-| `<prefix>_fault_description` | `faultDescription` | `0x89` |
 | `<prefix>_output_power_control1_ratio` | `outputPowerControl1` | `0xA0` |
 | `<prefix>_output_power_control2_watts` | `outputPowerControl2` | `0xA1` |
 | `<prefix>_upper_limit_clip_watts` | `upperLimitClip` | `0xB4` |
@@ -114,7 +121,6 @@ Metric names use the `echonetlite_storage_battery` prefix.
 
 | Metric family | ECHONET Lite property (`shortName`) | EPC |
 | --- | --- | --- |
-| `<prefix>_fault_description` | `faultDescription` | `0x89` |
 | `<prefix>_ac_effective_charging_capacity_joules` | `acEffectiveChargingCapacity` | `0xA0` |
 | `<prefix>_ac_effective_discharging_capacity_joules` | `acEffectiveDischargingCapacity` | `0xA1` |
 | `<prefix>_ac_chargeable_capacity_joules` | `acChargeableCapacity` | `0xA2` |
@@ -163,7 +169,6 @@ Metric names use the `echonetlite_multiple_input_pcs` prefix.
 
 | Metric family | ECHONET Lite property (`shortName`) | EPC |
 | --- | --- | --- |
-| `<prefix>_fault_description` | `faultDescription` | `0x89` |
 | `<prefix>_power_system_interconnection_status` | `powerSystemInterconnectionStatus` | `0xD0` |
 | `<prefix>_normal_direction_electric_energy_joules_total` | `normalDirectionElectricEnergy` | `0xE0` |
 | `<prefix>_reverse_direction_electric_energy_joules_total` | `reverseDirectionElectricEnergy` | `0xE3` |

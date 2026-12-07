@@ -28,19 +28,19 @@ func NewStorageBatteryClient(conn *Connection) *StorageBatteryClient {
 
 func (s *StorageBatteryClient) Get(ctx context.Context, host string, eoj EOJ) (*StorageBattery, error) {
 	read := propertyReader{conn: s.conn, host: host, eoj: eoj, minimumWait: 20 * time.Second}
-	protocol, err := read.required(ctx, 0x82, epcGetPropertyMap)
+	initialValues, err := read.required(ctx, epcProtocol, epcGetPropertyMap)
 	if err != nil {
 		return nil, err
 	}
-	version := protocol[0x82]
-	if len(version) != 4 || version[2] < 'A' || version[2] > 'Z' {
-		return nil, fmt.Errorf("invalid Appendix release (EPC 0x82): %X", version)
+	protocol, err := decodeProtocol(initialValues[epcProtocol])
+	if err != nil {
+		return nil, err
 	}
-	supported, err := decodePropertyMap(protocol[epcGetPropertyMap])
+	supported, err := decodePropertyMap(initialValues[epcGetPropertyMap])
 	if err != nil {
 		return nil, fmt.Errorf("invalid Get property map: %w", err)
 	}
-	release := version[2]
+	release := protocol.Release
 
 	// Storage battery AIF §3.2.1, property group 1: status and remaining capacity.
 	status := []uint8{0xDA}
@@ -51,7 +51,7 @@ func (s *StorageBatteryClient) Get(ctx context.Context, host string, eoj EOJ) (*
 	if release >= 'R' {
 		status = append(status, EPCFaultDescription)
 	}
-	statusRequired, individual := superClassEPCs(supported, status...)
+	statusRequired, individual := superClassEPCs(supported, initialValues, status...)
 	individual = append(individual, supportedEPCs(supported, 0xA6, 0xA7,
 		0xC7, 0xCA, 0xCB, 0xCC, 0xCD, 0xCE, 0xD3, 0xD4, 0xD5, 0xD6, 0xD8, 0xDC, 0xDD, 0xDE, 0xDF, 0xE5)...)
 	if release < 'D' {
@@ -141,6 +141,7 @@ func (s *StorageBatteryClient) Get(ctx context.Context, host string, eoj EOJ) (*
 		}
 		maps.Copy(monitoringValues, additional)
 	}
+	maps.Copy(monitoringValues, initialValues)
 
 	reading.SuperClass, err = read.decodeSuperClass(ctx, monitoringValues, statusRequired)
 	if err != nil {

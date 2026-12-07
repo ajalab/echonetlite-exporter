@@ -53,7 +53,7 @@ func (c *WaterFlowMeterClient) Get(ctx context.Context, host string, eoj EOJ) (*
 	if err != nil {
 		return nil, err
 	}
-	monitoringRequired, monitoringOptional := superClassEPCs(supported)
+	monitoringRequired, monitoringOptional := superClassEPCs(supported, nil)
 	monitoringOptional = append(monitoringOptional, supportedEPCs(supported, 0xE3, 0xE4)...)
 	monitoringValues, err := read.group(ctx, monitoringRequired, monitoringOptional)
 	if err != nil {

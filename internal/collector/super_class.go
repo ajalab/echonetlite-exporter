@@ -1,11 +1,14 @@
 package collector
 
 import (
+	"fmt"
+
 	"github.com/ajalab/echonetlite-exporter/internal/echonetlite"
 	"github.com/prometheus/client_golang/prometheus"
 )
 
 type superClassMetrics struct {
+	info                                  metricDescriptor
 	operationStatus                       metricDescriptor
 	instantaneousElectricPowerConsumption metricDescriptor
 	consumedCumulativeElectricEnergy      metricDescriptor
@@ -17,44 +20,69 @@ type superClassMetrics struct {
 	hourMeter                             metricDescriptor
 }
 
-const superClassOperationStatusValues = `{"48":"ON","49":"OFF"}`
+const (
+	commonDevicePrefix   = "echonetlite_device_"
+	deviceInfoMetricName = commonDevicePrefix + "info"
+)
 
-func newSuperClassMetrics(prefix, operationStatusValues string) superClassMetrics {
+func newSuperClassMetrics(deviceClassName string) superClassMetrics {
+	// The class label gives each collector its own descriptor in the metric family.
+	classLabel := prometheus.Labels{"device_class": deviceClassName}
+	property := func(epc uint8, shortName, unit string, reading metricReading, name, help string) metricDescriptor {
+		return buildMetricDescriptor(epc, shortName, unit, reading, commonDevicePrefix+name, help, "", deviceLabels, classLabel)
+	}
+	state := func(epc uint8, shortName, name, help, values string) metricDescriptor {
+		return buildMetricDescriptor(epc, shortName, "", gaugeReading, commonDevicePrefix+name, help, values, deviceLabels, classLabel)
+	}
 	return superClassMetrics{
-		operationStatus: newPropertyMetricDescriptorWithValues(echonetlite.EPCOperationStatus, "operationStatus",
-			prefix+"operation_status", "Operation status", operationStatusValues),
-		instantaneousElectricPowerConsumption: newPropertyMetricDescriptor(echonetlite.EPCInstantaneousElectricPowerConsumption, "instantaneousElectricPowerConsumption", "watts", instantaneousReading,
-			prefix+"electric_power_consumption_watts", "Measured instantaneous power consumption", deviceLabels),
-		consumedCumulativeElectricEnergy: newPropertyMetricDescriptor(echonetlite.EPCConsumedCumulativeElectricEnergy, "consumedCumulativeElectricEnergy", "joules", cumulativeReading,
-			prefix+"consumed_electric_energy_joules_total", "Measured cumulative electric energy consumption", deviceLabels),
-		currentLimit: newPropertyMetricDescriptor(echonetlite.EPCCurrentLimit, "currentLimit", "ratio", gaugeReading,
-			prefix+"current_limit_ratio", "Current limit setting", deviceLabels),
-		faultStatus: newPropertyMetricDescriptorWithValues(echonetlite.EPCFaultStatus, "faultStatus",
-			prefix+"fault_status", "Fault status", `{"65":"Fault occurred.","66":"No fault has occurred."}`),
-		faultDescription: newPropertyMetricDescriptorWithValues(echonetlite.EPCFaultDescription, "faultDescription",
-			prefix+"fault_description", "Fault description", `{"0":"No fault","1":"Faults that can be recovered from by turn off the power or unplug and reoperate.","2":"Faults that can be recovered from by pressing the reset button.",`+
+		info: metricDescriptor{
+			name: deviceInfoMetricName,
+			desc: prometheus.NewDesc(deviceInfoMetricName,
+				"Standard version information (EPC=0x82), Manufacturer code (EPC=0x8A), and Product code (EPC=0x8C).",
+				[]string{"host", "eoj", "appendix_version", "manufacturer_code", "product_code"}, classLabel),
+		},
+		operationStatus: state(echonetlite.EPCOperationStatus, "operationStatus",
+			"operation_status", "Operation status", `{"48":"ON","49":"OFF"}`),
+		instantaneousElectricPowerConsumption: property(echonetlite.EPCInstantaneousElectricPowerConsumption, "instantaneousElectricPowerConsumption", "watts", instantaneousReading,
+			"electric_power_consumption_watts", "Measured instantaneous power consumption"),
+		consumedCumulativeElectricEnergy: property(echonetlite.EPCConsumedCumulativeElectricEnergy, "consumedCumulativeElectricEnergy", "joules", cumulativeReading,
+			"consumed_electric_energy_joules_total", "Measured cumulative electric energy consumption"),
+		currentLimit: property(echonetlite.EPCCurrentLimit, "currentLimit", "ratio", gaugeReading,
+			"current_limit_ratio", "Current limit setting"),
+		faultStatus: state(echonetlite.EPCFaultStatus, "faultStatus",
+			"fault_status", "Fault status", `{"65":"Fault occurred.","66":"No fault has occurred."}`),
+		faultDescription: state(echonetlite.EPCFaultDescription, "faultDescription",
+			"fault_description", "Fault description", `{"0":"No fault","1":"Faults that can be recovered from by turn off the power or unplug and reoperate.","2":"Faults that can be recovered from by pressing the reset button.",`+
 				`"3":"Device set incorrectly","4":"Supply","5":"Cleaning (filters, etc.)",`+
 				`"6":"Changing the battery","7":"Recover operation no required","9":"User-definable domain 1",`+
 				`"10...19":"Abnormal event or the tripping of a safety device.","20...29":"Fault in a switch","30...59":"Fault in the sensor system",`+
 				`"60...89":"Fault in a component such as an actuator.","90...110":"Fault in a control circuit board.","111...1000":"User-definable domain 2",`+
 				`"1001":"Repair location unknown","1023":"Fault"}`),
-		powerSaving: newPropertyMetricDescriptorWithValues(echonetlite.EPCPowerSaving, "powerSaving",
-			prefix+"power_saving", "Power-saving operation setting", `{"65":"Power saving Operation","66":"Normal Operation"}`),
-		powerLimit: newPropertyMetricDescriptor(echonetlite.EPCPowerLimit, "powerLimit", "watts", gaugeReading,
-			prefix+"power_limit_watts", "Power limit setting", deviceLabels),
-		hourMeter: newPropertyMetricDescriptor(echonetlite.EPCHourMeter, "hourMeter", "seconds", cumulativeReading,
-			prefix+"hour_meter_seconds_total", "Cumulative operating time", deviceLabels),
+		powerSaving: state(echonetlite.EPCPowerSaving, "powerSaving",
+			"power_saving", "Power-saving operation setting", `{"65":"Power saving Operation","66":"Normal Operation"}`),
+		powerLimit: property(echonetlite.EPCPowerLimit, "powerLimit", "watts", gaugeReading,
+			"power_limit_watts", "Power limit setting"),
+		hourMeter: property(echonetlite.EPCHourMeter, "hourMeter", "seconds", cumulativeReading,
+			"hour_meter_seconds_total", "Cumulative operating time"),
 	}
 }
 
 func (m superClassMetrics) descriptors() []metricDescriptor {
 	return []metricDescriptor{
-		m.operationStatus, m.instantaneousElectricPowerConsumption, m.consumedCumulativeElectricEnergy,
+		m.info, m.operationStatus, m.instantaneousElectricPowerConsumption, m.consumedCumulativeElectricEnergy,
 		m.currentLimit, m.faultStatus, m.faultDescription, m.powerSaving, m.powerLimit, m.hourMeter,
 	}
 }
 
 func (m superClassMetrics) appendSamples(metrics []prometheus.Metric, reading echonetlite.SuperClass, host, eoj string) []prometheus.Metric {
+	if reading.Protocol != nil && reading.Manufacturer != nil {
+		productCode := ""
+		if reading.ProductCode != nil {
+			productCode = *reading.ProductCode
+		}
+		metrics = append(metrics, prometheus.MustNewConstMetric(m.info.desc, prometheus.GaugeValue, 1,
+			host, eoj, reading.Protocol.String(), fmt.Sprintf("0x%X", *reading.Manufacturer), productCode))
+	}
 	if value := reading.OperationStatus; value != nil {
 		metrics = append(metrics, prometheus.MustNewConstMetric(m.operationStatus.desc, prometheus.GaugeValue, float64(*value), host, eoj))
 	}

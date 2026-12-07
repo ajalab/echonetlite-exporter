@@ -123,7 +123,7 @@ func (p *PowerDistributionBoardMeteringClient) Get(ctx context.Context, host str
 		}
 	}
 
-	monitoringRequired, monitoringOptional := superClassEPCs(supported, 0xC0, 0xC1)
+	monitoringRequired, monitoringOptional := superClassEPCs(supported, nil, 0xC0, 0xC1)
 	monitoringOptional = append(monitoringOptional, supportedEPCs(supported, 0xB0, 0xB1, 0xB8, 0xC6, 0xC7, 0xC8)...)
 	for epc := 0xD0; epc <= 0xEF; epc++ {
 		if supported[epc] {

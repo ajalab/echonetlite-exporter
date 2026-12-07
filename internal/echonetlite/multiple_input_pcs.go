@@ -49,7 +49,7 @@ func (c *MultipleInputPCSClient) Get(ctx context.Context, host string, eoj EOJ) 
 	if err != nil {
 		return nil, err
 	}
-	monitoringRequired, monitoringOptional := superClassEPCs(supported, EPCFaultDescription, 0xD0)
+	monitoringRequired, monitoringOptional := superClassEPCs(supported, nil, EPCFaultDescription, 0xD0)
 	monitoringValues, err := read.group(ctx, monitoringRequired, monitoringOptional)
 	if err != nil {
 		return nil, err

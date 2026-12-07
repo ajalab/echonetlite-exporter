@@ -16,7 +16,7 @@ func TestHybridWaterHeaterGetWithBitmapPropertyMap(t *testing.T) {
 		propertyExchange{[]uint8{0xB3}, 0x72, []Property{testProperty(0xB3, 0x42)}},
 		propertyExchange{[]uint8{0xE1}, 0x72, []Property{testProperty(0xE1, 0, 150)}},
 		propertyExchange{[]uint8{0xE2}, 0x52, []Property{testProperty(0xE2)}},
-		propertyExchange{[]uint8{0x80, 0x88}, 0x72, []Property{testProperty(0x80, 0x30), testProperty(0x88, 0x42)}},
+		propertyExchange{[]uint8{0x80, 0x88, 0x82, 0x8A}, 0x72, []Property{testProperty(0x80, 0x30), testProperty(0x88, 0x42), testProperty(0x82, 0, 0, 'R', 3), testProperty(0x8A, 0, 1, 0x23)}},
 	)
 	got, err := NewHybridWaterHeaterClient(conn).Get(t.Context(), "127.0.0.1", eoj)
 	if err != nil {
@@ -87,9 +87,9 @@ func TestHybridWaterHeaterGetSkipsInvalidOptionalProperties(t *testing.T) {
 			if tc.epc != 0xB2 {
 				exchanges = append(exchanges, propertyExchange{[]uint8{tc.epc}, 0x72, []Property{testProperty(tc.epc, tc.edt...)}})
 			}
-			exchanges = append(exchanges, propertyExchange{[]uint8{0x80, 0x88}, 0x72, []Property{testProperty(0x80, 0x30), testProperty(0x88, 0x42)}})
+			exchanges = append(exchanges, propertyExchange{[]uint8{0x80, 0x88, 0x82, 0x8A}, 0x72, []Property{testProperty(0x80, 0x30), testProperty(0x88, 0x42), testProperty(0x82, 0, 0, 'R', 3), testProperty(0x8A, 0, 1, 0x23)}})
 			want := &HybridWaterHeater{
-				SuperClass:                         SuperClass{OperationStatus: new(uint8(0x30)), FaultStatus: new(uint8(0x42))},
+				SuperClass:                         testSuperClass('R', 3),
 				LinkageModeForSolarPowerGeneration: 0x42,
 			}
 			conn := newPropertyTestConnection(t, eoj, exchanges...)

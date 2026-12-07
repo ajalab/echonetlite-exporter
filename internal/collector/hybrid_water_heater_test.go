@@ -32,12 +32,6 @@ echonetlite_hybrid_water_heater_tank_capacity_cubic_meters{eoj="02A601",host="19
 # HELP echonetlite_hybrid_water_heater_water_heating_status Water heating status. values={"65":"Water is heating.","66":"Water is not heating."} EPC=0xB2
 # TYPE echonetlite_hybrid_water_heater_water_heating_status gauge
 echonetlite_hybrid_water_heater_water_heating_status{eoj="02A601",host="192.0.2.10"} 65
-# HELP echonetlite_hybrid_water_heater_fault_status Fault status. values={"65":"Fault occurred.","66":"No fault has occurred."} EPC=0x88
-# TYPE echonetlite_hybrid_water_heater_fault_status gauge
-echonetlite_hybrid_water_heater_fault_status{eoj="02A601",host="192.0.2.10"} 66
-# HELP echonetlite_hybrid_water_heater_operation_status Operation status. values={"48":"ON","49":"OFF"} EPC=0x80
-# TYPE echonetlite_hybrid_water_heater_operation_status gauge
-echonetlite_hybrid_water_heater_operation_status{eoj="02A601",host="192.0.2.10"} 48
 `
-	assertPublishedMetrics(t, NewHybridWaterHeaterCollector, echonetlite.ClassHybridWaterHeater, reading, want)
+	assertPublishedMetrics(t, NewHybridWaterHeaterCollector, echonetlite.ClassHybridWaterHeater, "hybrid_water_heater", reading, want)
 }

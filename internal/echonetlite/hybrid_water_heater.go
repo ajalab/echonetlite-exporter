@@ -102,7 +102,7 @@ func (c *HybridWaterHeaterClient) Get(ctx context.Context, host string, eoj EOJ)
 		*field.dest = &value
 	}
 
-	monitoringRequired, monitoringOptional := superClassEPCs(supported)
+	monitoringRequired, monitoringOptional := superClassEPCs(supported, nil)
 	monitoringValues, err := read.group(ctx, monitoringRequired, monitoringOptional)
 	if err != nil {
 		return nil, err
