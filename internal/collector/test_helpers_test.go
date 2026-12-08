@@ -12,7 +12,7 @@ import (
 )
 
 type testCollector interface {
-	ForScrape(context.Context) prometheus.Collector
+	prometheus.Collector
 	metricDescriptors() []metricDescriptor
 }
 
@@ -22,7 +22,7 @@ func (c *instanceCollector) metricDescriptors() []metricDescriptor {
 
 func assertPublishedMetrics[T any, C testCollector](
 	t *testing.T,
-	build func(func(context.Context, string, echonetlite.EOJ) (*T, error), []echonetlite.Instance) C,
+	build func(context.Context, func(context.Context, string, echonetlite.EOJ) (*T, error), []echonetlite.Instance) C,
 	class uint16,
 	wantClassShortName string,
 	reading *T,
@@ -30,7 +30,7 @@ func assertPublishedMetrics[T any, C testCollector](
 ) {
 	t.Helper()
 	deviceInstance := echonetlite.NewInstance("192.0.2.10", echonetlite.EOJ{byte(class >> 8), byte(class), 1})
-	c := build(func(context.Context, string, echonetlite.EOJ) (*T, error) {
+	c := build(t.Context(), func(context.Context, string, echonetlite.EOJ) (*T, error) {
 		return reading, nil
 	}, []echonetlite.Instance{deviceInstance})
 
@@ -46,7 +46,7 @@ echonetlite_device_fault_status{class=%[3]q,eoj=%[1]q,host=%[2]q} 66
 echonetlite_device_operation_status{class=%[3]q,eoj=%[1]q,host=%[2]q} 48
 `, deviceInstance.EOJ().String(), deviceInstance.Host(), wantClassShortName)
 	registry := prometheus.NewPedanticRegistry()
-	registry.MustRegister(c.ForScrape(t.Context()))
+	registry.MustRegister(c)
 	t.Run("MRAConventions", func(t *testing.T) {
 		descriptors := c.metricDescriptors()
 		assertMRAMetricConventions(t, registry, class, descriptors)

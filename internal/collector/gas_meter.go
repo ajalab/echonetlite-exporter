@@ -14,6 +14,7 @@ type GasMeterCollector struct {
 
 // NewGasMeterCollector creates a GasMeterCollector.
 func NewGasMeterCollector(
+	ctx context.Context,
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.GasMeter, error),
 	deviceInstances []echonetlite.Instance,
 ) *GasMeterCollector {
@@ -28,7 +29,7 @@ func NewGasMeterCollector(
 	superClass := newSuperClassMetrics("gas_meter")
 	descs = append(descs, superClass.descriptors()...)
 	return &GasMeterCollector{
-		instanceCollector: newInstanceCollector(deviceInstances, descs, get,
+		instanceCollector: newInstanceCollector(ctx, deviceInstances, descs, get,
 			func(deviceInstance echonetlite.Instance, reading *echonetlite.GasMeter) []prometheus.Metric {
 				host, eoj := deviceInstance.Host(), deviceInstance.EOJ().String()
 				metrics := []prometheus.Metric{

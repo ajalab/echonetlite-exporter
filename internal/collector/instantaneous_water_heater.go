@@ -14,6 +14,7 @@ type InstantaneousWaterHeaterCollector struct {
 
 // NewInstantaneousWaterHeaterCollector creates a InstantaneousWaterHeaterCollector.
 func NewInstantaneousWaterHeaterCollector(
+	ctx context.Context,
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.InstantaneousWaterHeater, error),
 	deviceInstances []echonetlite.Instance,
 ) *InstantaneousWaterHeaterCollector {
@@ -100,7 +101,7 @@ func NewInstantaneousWaterHeaterCollector(
 	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &InstantaneousWaterHeaterCollector{
-		instanceCollector: newInstanceCollector(deviceInstances, descs, get,
+		instanceCollector: newInstanceCollector(ctx, deviceInstances, descs, get,
 			func(deviceInstance echonetlite.Instance, reading *echonetlite.InstantaneousWaterHeater) []prometheus.Metric {
 				// TODO: Migrate these legacy 0/1 state metrics to ECHONET Lite numeric codes.
 				host, eoj := deviceInstance.Host(), deviceInstance.EOJ().String()

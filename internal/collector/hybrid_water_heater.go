@@ -14,6 +14,7 @@ type HybridWaterHeaterCollector struct {
 
 // NewHybridWaterHeaterCollector creates a HybridWaterHeaterCollector.
 func NewHybridWaterHeaterCollector(
+	ctx context.Context,
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.HybridWaterHeater, error),
 	deviceInstances []echonetlite.Instance,
 ) *HybridWaterHeaterCollector {
@@ -76,7 +77,7 @@ func NewHybridWaterHeaterCollector(
 	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &HybridWaterHeaterCollector{
-		instanceCollector: newInstanceCollector(deviceInstances, descs, get,
+		instanceCollector: newInstanceCollector(ctx, deviceInstances, descs, get,
 			func(deviceInstance echonetlite.Instance, reading *echonetlite.HybridWaterHeater) []prometheus.Metric {
 				// TODO: Migrate these legacy 0/1 state metrics to ECHONET Lite numeric codes.
 				host, eoj := deviceInstance.Host(), deviceInstance.EOJ().String()

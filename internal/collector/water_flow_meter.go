@@ -14,6 +14,7 @@ type WaterFlowMeterCollector struct {
 
 // NewWaterFlowMeterCollector creates a WaterFlowMeterCollector.
 func NewWaterFlowMeterCollector(
+	ctx context.Context,
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.WaterFlowMeter, error),
 	deviceInstances []echonetlite.Instance,
 ) *WaterFlowMeterCollector {
@@ -38,7 +39,7 @@ func NewWaterFlowMeterCollector(
 	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &WaterFlowMeterCollector{
-		instanceCollector: newInstanceCollector(deviceInstances, descs, get,
+		instanceCollector: newInstanceCollector(ctx, deviceInstances, descs, get,
 			func(deviceInstance echonetlite.Instance, reading *echonetlite.WaterFlowMeter) []prometheus.Metric {
 				host, eoj := deviceInstance.Host(), deviceInstance.EOJ().String()
 				metrics := []prometheus.Metric{

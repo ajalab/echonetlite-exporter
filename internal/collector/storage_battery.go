@@ -14,6 +14,7 @@ type StorageBatteryCollector struct {
 
 // NewStorageBatteryCollector creates a StorageBatteryCollector.
 func NewStorageBatteryCollector(
+	ctx context.Context,
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.StorageBattery, error),
 	deviceInstances []echonetlite.Instance,
 ) *StorageBatteryCollector {
@@ -144,7 +145,7 @@ func NewStorageBatteryCollector(
 	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &StorageBatteryCollector{
-		instanceCollector: newInstanceCollector(deviceInstances, descs, get,
+		instanceCollector: newInstanceCollector(ctx, deviceInstances, descs, get,
 			func(deviceInstance echonetlite.Instance, reading *echonetlite.StorageBattery) []prometheus.Metric {
 				host, eoj := deviceInstance.Host(), deviceInstance.EOJ().String()
 				metrics := []prometheus.Metric{

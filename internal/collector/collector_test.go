@@ -15,19 +15,21 @@ func TestCollectorsPublishSuccessInSameRegistry(t *testing.T) {
 	gasMeter := echonetlite.NewInstance("192.0.2.10", echonetlite.EOJ{0x02, 0x82, 0x01})
 	wattHourMeter := echonetlite.NewInstance("192.0.2.10", echonetlite.EOJ{0x02, 0x80, 0x01})
 	gasCollector := NewGasMeterCollector(
+		t.Context(),
 		func(context.Context, string, echonetlite.EOJ) (*echonetlite.GasMeter, error) {
 			return &echonetlite.GasMeter{CumulativeGasConsumption: 100}, nil
 		},
 		[]echonetlite.Instance{gasMeter},
 	)
 	wattHourCollector := NewWattHourMeterCollector(
+		t.Context(),
 		func(context.Context, string, echonetlite.EOJ) (*echonetlite.WattHourMeter, error) {
 			return nil, errors.New("required property unavailable")
 		},
 		[]echonetlite.Instance{wattHourMeter},
 	)
 	registry := prometheus.NewPedanticRegistry()
-	registry.MustRegister(gasCollector.ForScrape(t.Context()), wattHourCollector.ForScrape(t.Context()))
+	registry.MustRegister(gasCollector, wattHourCollector)
 
 	const want = `
 # HELP echonetlite_collector_success Whether the last collection was successful (1 for success, 0 for failure).
@@ -49,7 +51,7 @@ func TestCollectorReadsOnEveryScrapeAndOmitsMetricsForFailedInstances(t *testing
 	firstValue, secondValue := new(float64(0)), new(float64(42))
 	var firstErr error
 	valueDesc := prometheus.NewDesc("test_reading", "Test reading.", instanceLabels, nil)
-	c := newInstanceCollector([]echonetlite.Instance{first, second}, []metricDescriptor{{desc: valueDesc}},
+	c := newInstanceCollector(t.Context(), []echonetlite.Instance{first, second}, []metricDescriptor{{desc: valueDesc}},
 		func(_ context.Context, _ string, eoj echonetlite.EOJ) (*reading, error) {
 			if eoj == first.EOJ() {
 				return &reading{value: firstValue}, firstErr
@@ -66,7 +68,7 @@ func TestCollectorReadsOnEveryScrapeAndOmitsMetricsForFailedInstances(t *testing
 		},
 	)
 	registry := prometheus.NewPedanticRegistry()
-	registry.MustRegister(c.ForScrape(t.Context()))
+	registry.MustRegister(c)
 
 	const value = "test_reading"
 	const status = "echonetlite_collector_success"

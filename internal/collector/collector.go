@@ -9,18 +9,14 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 )
 
-// instanceCollector collects metrics for the instances of one device object class.
+// instanceCollector collects metrics for one device object class during a scrape.
 type instanceCollector struct {
+	ctx       context.Context
 	instances []echonetlite.Instance
 	descs     []metricDescriptor
 	read      func(context.Context, echonetlite.Instance) ([]prometheus.Metric, error)
 
 	successDescs map[echonetlite.Instance]*prometheus.Desc
-}
-
-type scrapeCollector struct {
-	*instanceCollector
-	ctx context.Context
 }
 
 type metricReading int
@@ -74,6 +70,7 @@ const (
 )
 
 func newInstanceCollector[T any](
+	ctx context.Context,
 	instances []echonetlite.Instance,
 	descs []metricDescriptor,
 	get func(context.Context, string, echonetlite.EOJ) (*T, error),
@@ -89,6 +86,7 @@ func newInstanceCollector[T any](
 		)
 	}
 	return &instanceCollector{
+		ctx:          ctx,
 		instances:    instances,
 		descs:        descs,
 		successDescs: successDescs,
@@ -102,13 +100,6 @@ func newInstanceCollector[T any](
 	}
 }
 
-// ForScrape builds a collector for one HTTP request. Prometheus calls Collect
-// with only a metrics channel, so the wrapper carries the request context
-// used to cancel device reads when the scrape is canceled.
-func (c *instanceCollector) ForScrape(ctx context.Context) prometheus.Collector {
-	return scrapeCollector{instanceCollector: c, ctx: ctx}
-}
-
 func (c *instanceCollector) Describe(ch chan<- *prometheus.Desc) {
 	for _, desc := range c.successDescs {
 		ch <- desc
@@ -118,7 +109,7 @@ func (c *instanceCollector) Describe(ch chan<- *prometheus.Desc) {
 	}
 }
 
-func (c scrapeCollector) Collect(ch chan<- prometheus.Metric) {
+func (c *instanceCollector) Collect(ch chan<- prometheus.Metric) {
 	for _, instance := range c.instances {
 		if c.ctx.Err() != nil {
 			return

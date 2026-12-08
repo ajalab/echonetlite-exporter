@@ -14,6 +14,7 @@ type WattHourMeterCollector struct {
 
 // NewWattHourMeterCollector creates a WattHourMeterCollector.
 func NewWattHourMeterCollector(
+	ctx context.Context,
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.WattHourMeter, error),
 	deviceInstances []echonetlite.Instance,
 ) *WattHourMeterCollector {
@@ -28,7 +29,7 @@ func NewWattHourMeterCollector(
 	superClass := newSuperClassMetrics("watt_hour_meter")
 	descs = append(descs, superClass.descriptors()...)
 	return &WattHourMeterCollector{
-		instanceCollector: newInstanceCollector(deviceInstances, descs, get,
+		instanceCollector: newInstanceCollector(ctx, deviceInstances, descs, get,
 			func(deviceInstance echonetlite.Instance, reading *echonetlite.WattHourMeter) []prometheus.Metric {
 				host, eoj := deviceInstance.Host(), deviceInstance.EOJ().String()
 				metrics := []prometheus.Metric{

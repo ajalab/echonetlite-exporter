@@ -14,6 +14,7 @@ type MultipleInputPCSCollector struct {
 
 // NewMultipleInputPCSCollector creates a MultipleInputPCSCollector.
 func NewMultipleInputPCSCollector(
+	ctx context.Context,
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.MultipleInputPCS, error),
 	deviceInstances []echonetlite.Instance,
 ) *MultipleInputPCSCollector {
@@ -49,7 +50,7 @@ func NewMultipleInputPCSCollector(
 	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &MultipleInputPCSCollector{
-		instanceCollector: newInstanceCollector(deviceInstances, descs, get,
+		instanceCollector: newInstanceCollector(ctx, deviceInstances, descs, get,
 			func(deviceInstance echonetlite.Instance, reading *echonetlite.MultipleInputPCS) []prometheus.Metric {
 				host, eoj := deviceInstance.Host(), deviceInstance.EOJ().String()
 				metrics := []prometheus.Metric{

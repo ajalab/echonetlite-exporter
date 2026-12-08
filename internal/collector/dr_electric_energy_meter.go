@@ -14,6 +14,7 @@ type DRElectricEnergyMeterCollector struct {
 
 // NewDRElectricEnergyMeterCollector creates a DRElectricEnergyMeterCollector.
 func NewDRElectricEnergyMeterCollector(
+	ctx context.Context,
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.DRElectricEnergyMeter, error),
 	deviceInstances []echonetlite.Instance,
 ) *DRElectricEnergyMeterCollector {
@@ -63,7 +64,7 @@ func NewDRElectricEnergyMeterCollector(
 	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &DRElectricEnergyMeterCollector{
-		instanceCollector: newInstanceCollector(deviceInstances, descs, get,
+		instanceCollector: newInstanceCollector(ctx, deviceInstances, descs, get,
 			func(deviceInstance echonetlite.Instance, reading *echonetlite.DRElectricEnergyMeter) []prometheus.Metric {
 				host, eoj := deviceInstance.Host(), deviceInstance.EOJ().String()
 				scale := reading.CumulativeAmountsOfElectricEnergyUnit * joulesPerKilowattHour

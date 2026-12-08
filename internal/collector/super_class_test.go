@@ -16,6 +16,7 @@ func TestSuperClassMetricsAcrossClasses(t *testing.T) {
 	protocol := &echonetlite.Protocol{Release: 'R', Revision: 3}
 	manufacturer := &[3]byte{0x00, 0x01, 0x23}
 	gas := NewGasMeterCollector(
+		t.Context(),
 		func(context.Context, string, echonetlite.EOJ) (*echonetlite.GasMeter, error) {
 			return &echonetlite.GasMeter{SuperClass: echonetlite.SuperClass{
 				OperationStatus: new(uint8(0x30)),
@@ -27,6 +28,7 @@ func TestSuperClassMetricsAcrossClasses(t *testing.T) {
 		}, []echonetlite.Instance{gasMeter},
 	)
 	wattHour := NewWattHourMeterCollector(
+		t.Context(),
 		func(context.Context, string, echonetlite.EOJ) (*echonetlite.WattHourMeter, error) {
 			return &echonetlite.WattHourMeter{SuperClass: echonetlite.SuperClass{
 				OperationStatus: new(uint8(0x31)),
@@ -37,7 +39,7 @@ func TestSuperClassMetricsAcrossClasses(t *testing.T) {
 		}, []echonetlite.Instance{wattHourMeter},
 	)
 	registry := prometheus.NewPedanticRegistry()
-	registry.MustRegister(gas.ForScrape(t.Context()), wattHour.ForScrape(t.Context()))
+	registry.MustRegister(gas, wattHour)
 
 	const want = `
 # HELP echonetlite_device_fault_status Fault status. values={"65":"Fault occurred.","66":"No fault has occurred."} EPC=0x88

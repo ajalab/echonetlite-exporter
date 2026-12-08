@@ -15,6 +15,7 @@ type PowerDistributionBoardMeteringCollector struct {
 
 // NewPowerDistributionBoardMeteringCollector creates a PowerDistributionBoardMeteringCollector.
 func NewPowerDistributionBoardMeteringCollector(
+	ctx context.Context,
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.PowerDistributionBoardMetering, error),
 	deviceInstances []echonetlite.Instance,
 ) *PowerDistributionBoardMeteringCollector {
@@ -85,7 +86,7 @@ func NewPowerDistributionBoardMeteringCollector(
 	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &PowerDistributionBoardMeteringCollector{
-		instanceCollector: newInstanceCollector(deviceInstances, descs, get,
+		instanceCollector: newInstanceCollector(ctx, deviceInstances, descs, get,
 			func(deviceInstance echonetlite.Instance, reading *echonetlite.PowerDistributionBoardMetering) []prometheus.Metric {
 				host, eoj := deviceInstance.Host(), deviceInstance.EOJ().String()
 				var metrics []prometheus.Metric
