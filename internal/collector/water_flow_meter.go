@@ -10,28 +10,28 @@ import (
 
 // WaterFlowMeterCollector collects and publishes metrics for its ECHONET Lite class.
 type WaterFlowMeterCollector struct {
-	*deviceObjectCollector
+	*instanceCollector
 }
 
 // NewWaterFlowMeterCollector creates a WaterFlowMeterCollector.
 func NewWaterFlowMeterCollector(
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.WaterFlowMeter, error),
 	interval time.Duration,
-	targets []echonetlite.DeviceObject,
+	deviceInstances []echonetlite.Instance,
 ) *WaterFlowMeterCollector {
 	cumulativeFlowingWater := newPropertyMetricDescriptor(
 		echonetlite.EPCCumulativeFlowingWater,
 		"cumulativeFlowingWater", "cubic_meters", cumulativeReading,
 		"echonetlite_water_flow_meter_flowing_water_cubic_meters_total",
 		"Measured cumulative amount of flowing water",
-		deviceObjectLabels,
+		instanceLabels,
 	)
 	const classShortName = "water_flow_meter"
 	prefix := "echonetlite_" + classShortName + "_"
 	abnormalDetection := newPropertyMetricDescriptorWithValues(0xE3, "abnormalDetection",
 		prefix+"abnormal_detection", "Detection of abnormal value in metering data", `{"65":"Detected","66":"Not detected"}`)
 	securityDataInformation := newPropertyMetricDescriptor(0xE4, "securityDataInformation", "", gaugeReading,
-		prefix+"security_data_information", "Security data information", deviceObjectLabels)
+		prefix+"security_data_information", "Security data information", instanceLabels)
 	descs := []metricDescriptor{
 		cumulativeFlowingWater,
 		abnormalDetection,
@@ -40,9 +40,9 @@ func NewWaterFlowMeterCollector(
 	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &WaterFlowMeterCollector{
-		deviceObjectCollector: newDeviceObjectCollector(interval, targets, descs, get,
-			func(deviceObject echonetlite.DeviceObject, reading *echonetlite.WaterFlowMeter) []prometheus.Metric {
-				host, eoj := deviceObject.Host(), deviceObject.EOJ().String()
+		instanceCollector: newInstanceCollector(interval, deviceInstances, descs, get,
+			func(deviceInstance echonetlite.Instance, reading *echonetlite.WaterFlowMeter) []prometheus.Metric {
+				host, eoj := deviceInstance.Host(), deviceInstance.EOJ().String()
 				metrics := []prometheus.Metric{
 					prometheus.MustNewConstMetric(cumulativeFlowingWater.desc, prometheus.CounterValue, float64(reading.CumulativeFlowingWater)*reading.UnitForCumulativeFlowingWater, host, eoj),
 				}

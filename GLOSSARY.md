@@ -1,12 +1,12 @@
 # ECHONET Lite Glossary
 
-This glossary defines terms used in the ECHONET Lite Specification Version 1.14 and the Machine Readable Appendix (MRA).
+This glossary defines terms used in the ECHONET Lite Specification Version 1.14 and the Machine Readable Appendix (MRA), as well as project-specific shorthand.
 
 <!-- Scope policy: Do not include information about individual classes, including class names, codes, properties, and examples. -->
 
 ## Device
 
-Equipment or a controller that participates in an ECHONET Lite network as a node. A device can expose multiple device object instances.
+Equipment or a controller that participates in an ECHONET Lite network as a node. A device can expose multiple device instances.
 
 ## Node
 
@@ -51,6 +51,14 @@ The MRA field that gives a class or property a concise, machine-readable name.
 ## Instance
 
 An individual object of a given class on a node. The instance code (`X3`) distinguishes objects of the same class on that node.
+
+## Device Instance
+
+Project shorthand for an instance of a device object.
+
+## Node Profile Instance
+
+Project shorthand for an instance of a node profile object.
 
 ## EOJ (ECHONET Object Code)
 

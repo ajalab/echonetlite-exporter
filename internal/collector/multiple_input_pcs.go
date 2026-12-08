@@ -10,35 +10,35 @@ import (
 
 // MultipleInputPCSCollector collects and publishes metrics for its ECHONET Lite class.
 type MultipleInputPCSCollector struct {
-	*deviceObjectCollector
+	*instanceCollector
 }
 
 // NewMultipleInputPCSCollector creates a MultipleInputPCSCollector.
 func NewMultipleInputPCSCollector(
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.MultipleInputPCS, error),
 	interval time.Duration,
-	targets []echonetlite.DeviceObject,
+	deviceInstances []echonetlite.Instance,
 ) *MultipleInputPCSCollector {
 	instantaneousElectricPower := newPropertyMetricDescriptor(
 		echonetlite.EPCMultipleInputPCSInstantaneousElectricPower,
 		"instantaneousElectricPower", "watts", instantaneousReading,
 		"echonetlite_multiple_input_pcs_electric_power_watts",
 		"Measured instantaneous electric power",
-		deviceObjectLabels,
+		instanceLabels,
 	)
 	normalDirectionElectricEnergy := newPropertyMetricDescriptor(
 		echonetlite.EPCMultipleInputPCSNormalDirectionElectricEnergy,
 		"normalDirectionElectricEnergy", "joules", cumulativeReading,
 		"echonetlite_multiple_input_pcs_normal_direction_electric_energy_joules_total",
 		"Measured cumulative amount of electric energy (normal direction)",
-		deviceObjectLabels,
+		instanceLabels,
 	)
 	reverseDirectionElectricEnergy := newPropertyMetricDescriptor(
 		echonetlite.EPCMultipleInputPCSReverseDirectionElectricEnergy,
 		"reverseDirectionElectricEnergy", "joules", cumulativeReading,
 		"echonetlite_multiple_input_pcs_reverse_direction_electric_energy_joules_total",
 		"Measured cumulative amount of electric energy (reverse direction)",
-		deviceObjectLabels,
+		instanceLabels,
 	)
 	const classShortName = "multiple_input_pcs"
 	prefix := "echonetlite_" + classShortName + "_"
@@ -51,9 +51,9 @@ func NewMultipleInputPCSCollector(
 	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &MultipleInputPCSCollector{
-		deviceObjectCollector: newDeviceObjectCollector(interval, targets, descs, get,
-			func(deviceObject echonetlite.DeviceObject, reading *echonetlite.MultipleInputPCS) []prometheus.Metric {
-				host, eoj := deviceObject.Host(), deviceObject.EOJ().String()
+		instanceCollector: newInstanceCollector(interval, deviceInstances, descs, get,
+			func(deviceInstance echonetlite.Instance, reading *echonetlite.MultipleInputPCS) []prometheus.Metric {
+				host, eoj := deviceInstance.Host(), deviceInstance.EOJ().String()
 				metrics := []prometheus.Metric{
 					prometheus.MustNewConstMetric(instantaneousElectricPower.desc, prometheus.GaugeValue, float64(reading.InstantaneousElectricPower), host, eoj),
 					prometheus.MustNewConstMetric(normalDirectionElectricEnergy.desc, prometheus.CounterValue, float64(reading.NormalDirectionElectricEnergy)*joulesPerWattHour, host, eoj),

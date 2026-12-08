@@ -29,10 +29,10 @@ func newSuperClassMetrics(classShortName string) superClassMetrics {
 	// The class label gives each collector its own descriptor in the metric family.
 	classLabel := prometheus.Labels{"class": classShortName}
 	property := func(epc uint8, shortName, unit string, reading metricReading, name, help string) metricDescriptor {
-		return buildMetricDescriptor(epc, shortName, unit, reading, commonDevicePrefix+name, help, "", deviceObjectLabels, classLabel)
+		return buildMetricDescriptor(epc, shortName, unit, reading, commonDevicePrefix+name, help, "", instanceLabels, classLabel)
 	}
 	state := func(epc uint8, shortName, name, help, values string) metricDescriptor {
-		return buildMetricDescriptor(epc, shortName, "", gaugeReading, commonDevicePrefix+name, help, values, deviceObjectLabels, classLabel)
+		return buildMetricDescriptor(epc, shortName, "", gaugeReading, commonDevicePrefix+name, help, values, instanceLabels, classLabel)
 	}
 	return superClassMetrics{
 		info: metricDescriptor{

@@ -28,5 +28,5 @@
 - Append a Prometheus base-unit suffix to metrics with units, such as `_watts`, `_joules`, `_celsius`, or `_cubic_meters`.
 - Omit the unit suffix for dimensionless states.
 - Export raw ECHONET Lite enumeration codes as numeric samples.
-- By default, export one time series per device object instance and property.
-- Export static device object metadata as labels on the single `echonetlite_device_info` gauge with value `1`. Its `HELP` text lists the EPCs represented by its labels. Do not use MRA property values as labels on other metrics.
+- By default, export one time series per device instance and property.
+- Export static device instance metadata as labels on the single `echonetlite_device_info` gauge with value `1`. Its `HELP` text lists the EPCs represented by its labels. Do not use MRA property values as labels on other metrics.

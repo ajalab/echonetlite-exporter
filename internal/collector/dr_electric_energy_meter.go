@@ -10,49 +10,49 @@ import (
 
 // DRElectricEnergyMeterCollector collects and publishes metrics for its ECHONET Lite class.
 type DRElectricEnergyMeterCollector struct {
-	*deviceObjectCollector
+	*instanceCollector
 }
 
 // NewDRElectricEnergyMeterCollector creates a DRElectricEnergyMeterCollector.
 func NewDRElectricEnergyMeterCollector(
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.DRElectricEnergyMeter, error),
 	interval time.Duration,
-	targets []echonetlite.DeviceObject,
+	deviceInstances []echonetlite.Instance,
 ) *DRElectricEnergyMeterCollector {
 	acInstantaneousElectricPower := newPropertyMetricDescriptor(
 		echonetlite.EPCDRElectricEnergyMeterACInstantaneousElectricPower,
 		"acInstantaneousElectricPower", "watts", instantaneousReading,
 		"echonetlite_dr_electric_energy_meter_ac_electric_power_watts",
 		"Measured instantaneous electric power (AC input/output)",
-		deviceObjectLabels,
+		instanceLabels,
 	)
 	independentOperationInstantaneousElectricPower := newPropertyMetricDescriptor(
 		echonetlite.EPCDRElectricEnergyMeterIndependentOperationInstantaneousElectricPower,
 		"independentOperationInstantaneousElectricPower", "watts", instantaneousReading,
 		"echonetlite_dr_electric_energy_meter_independent_operation_electric_power_watts",
 		"Measured instantaneous electric power (output during a power outage)",
-		deviceObjectLabels,
+		instanceLabels,
 	)
 	acInputCumulativeElectricEnergy := newPropertyMetricDescriptor(
 		echonetlite.EPCDRElectricEnergyMeterACInputCumulativeElectricEnergy,
 		"acInputCumulativeElectricEnergy", "joules", cumulativeReading,
 		"echonetlite_dr_electric_energy_meter_ac_input_electric_energy_joules_total",
 		"Measured cumulative amounts of electric energy (AC input)",
-		deviceObjectLabels,
+		instanceLabels,
 	)
 	acOutputCumulativeElectricEnergy := newPropertyMetricDescriptor(
 		echonetlite.EPCDRElectricEnergyMeterACOutputCumulativeElectricEnergy,
 		"acOutputCumulativeElectricEnergy", "joules", cumulativeReading,
 		"echonetlite_dr_electric_energy_meter_ac_output_electric_energy_joules_total",
 		"Measured cumulative amounts of electric energy (AC output)",
-		deviceObjectLabels,
+		instanceLabels,
 	)
 	independentOperationCumulativeElectricEnergy := newPropertyMetricDescriptor(
 		echonetlite.EPCDRElectricEnergyMeterIndependentOperationCumulativeElectricEnergy,
 		"independentOperationCumulativeElectricEnergy", "joules", cumulativeReading,
 		"echonetlite_dr_electric_energy_meter_independent_operation_electric_energy_joules_total",
 		"Measured cumulative amounts of electric energy (output during a power outage)",
-		deviceObjectLabels,
+		instanceLabels,
 	)
 	const classShortName = "dr_electric_energy_meter"
 	prefix := "echonetlite_" + classShortName + "_"
@@ -65,9 +65,9 @@ func NewDRElectricEnergyMeterCollector(
 	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &DRElectricEnergyMeterCollector{
-		deviceObjectCollector: newDeviceObjectCollector(interval, targets, descs, get,
-			func(deviceObject echonetlite.DeviceObject, reading *echonetlite.DRElectricEnergyMeter) []prometheus.Metric {
-				host, eoj := deviceObject.Host(), deviceObject.EOJ().String()
+		instanceCollector: newInstanceCollector(interval, deviceInstances, descs, get,
+			func(deviceInstance echonetlite.Instance, reading *echonetlite.DRElectricEnergyMeter) []prometheus.Metric {
+				host, eoj := deviceInstance.Host(), deviceInstance.EOJ().String()
 				scale := reading.CumulativeAmountsOfElectricEnergyUnit * joulesPerKilowattHour
 				var metrics []prometheus.Metric
 				if reading.ACInstantaneousElectricPower != nil {

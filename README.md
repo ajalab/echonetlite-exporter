@@ -1,6 +1,6 @@
 # echonetlite-exporter
 
-A Prometheus exporter that discovers [ECHONET Lite](https://echonet.jp/about/features/) nodes and exposes metrics for their device objects.
+A Prometheus exporter that discovers [ECHONET Lite](https://echonet.jp/about/features/) nodes and exposes metrics for their device instances.
 
 ## Quickstart
 
@@ -43,7 +43,7 @@ echonetlite-exporter
 
 ### Common device object properties
 
-Common metrics use the `echonetlite_device_` prefix and the labels `host`, `eoj`, and `class`. The `class` label uses the ECHONET Lite MRA `shortName` of the class in `snake_case`, such as `gas_meter`. An optional property has a series when a reading is available for the device object.
+Common metrics use the `echonetlite_device_` prefix and the labels `host`, `eoj`, and `class`. The `class` label uses the ECHONET Lite MRA `shortName` of the class in `snake_case`, such as `gas_meter`. An optional property has a series when a reading is available for the device instance.
 
 | Metric family | ECHONET Lite property (`shortName`) | EPC |
 | --- | --- | --- |
