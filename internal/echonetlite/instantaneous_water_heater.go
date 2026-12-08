@@ -187,7 +187,7 @@ func (c *InstantaneousWaterHeaterClient) Get(ctx context.Context, host string, e
 	if edt := monitoringValues[0xDB]; len(edt) != 0 {
 		switch {
 		case len(edt) == 2 && edt[0] == 0xFF && edt[1] == 0xFF:
-			// The device object reports unlimited remaining time.
+			// The device instance reports unlimited remaining time.
 		case len(edt) == 2 && edt[0] <= 23 && edt[1] <= 59:
 			reading.RemainingAutomaticOperationTime = new(uint32(edt[0])*3600 + uint32(edt[1])*60)
 		default:

@@ -41,7 +41,7 @@ type SuperClass struct {
 }
 
 // Protocol is the decoded Standard version information property (EPC 0x82).
-// Release and Revision identify the APPENDIX version for the device object.
+// Release and Revision identify the APPENDIX version supported by the device instance.
 type Protocol struct {
 	Release  byte
 	Revision byte

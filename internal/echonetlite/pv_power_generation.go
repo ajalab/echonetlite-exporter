@@ -60,7 +60,7 @@ func (p *PVPowerGenerationClient) Get(ctx context.Context, host string, eoj EOJ)
 	release := protocol.Release
 	// PV AIF §3.2.1 groups status with the two generation EPCs read above.
 	var status []uint8
-	// Read output control settings advertised by the device object.
+	// Read output control settings advertised by the device instance.
 	optionalIndividual := supportedEPCs(supported, 0xA0, 0xA1, 0xB4, epcPVApprovedCapacity, 0xE3, 0xE5, 0xE6, 0xE7, 0xE9)
 	if release >= 'R' {
 		status = append(status, EPCFaultDescription)

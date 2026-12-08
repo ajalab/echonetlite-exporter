@@ -11,14 +11,14 @@ import (
 
 // PowerDistributionBoardMeteringCollector collects and publishes metrics for its ECHONET Lite class.
 type PowerDistributionBoardMeteringCollector struct {
-	*deviceObjectCollector
+	*instanceCollector
 }
 
 // NewPowerDistributionBoardMeteringCollector creates a PowerDistributionBoardMeteringCollector.
 func NewPowerDistributionBoardMeteringCollector(
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.PowerDistributionBoardMetering, error),
 	interval time.Duration,
-	targets []echonetlite.DeviceObject,
+	deviceInstances []echonetlite.Instance,
 ) *PowerDistributionBoardMeteringCollector {
 	labels := []string{"host", "eoj", "channel"}
 	instantaneousElectricPowerListSimplex := newPropertyMetricDescriptor(
@@ -38,17 +38,17 @@ func NewPowerDistributionBoardMeteringCollector(
 	const classShortName = "power_distribution_board_metering"
 	prefix := "echonetlite_" + classShortName + "_"
 	masterRatedCapacity := newPropertyMetricDescriptor(0xB0, "masterRatedCapacity", "amperes", gaugeReading,
-		prefix+"master_rated_capacity_amperes", "Master rated capacity", deviceObjectLabels)
+		prefix+"master_rated_capacity_amperes", "Master rated capacity", instanceLabels)
 	numberOfMeasurementChannelsSimplex := newPropertyMetricDescriptor(0xB1, "numberOfMeasurementChannelsSimplex", "", gaugeReading,
-		prefix+"number_of_measurement_channels_simplex", "Number of measurement channels (simplex)", deviceObjectLabels)
+		prefix+"number_of_measurement_channels_simplex", "Number of measurement channels (simplex)", instanceLabels)
 	numberOfMeasurementChannelsDuplex := newPropertyMetricDescriptor(0xB8, "numberOfMeasurementChannelsDuplex", "", gaugeReading,
-		prefix+"number_of_measurement_channels_duplex", "Number of measurement channels (duplex)", deviceObjectLabels)
+		prefix+"number_of_measurement_channels_duplex", "Number of measurement channels (duplex)", instanceLabels)
 	normalDirectionCumulativeElectricEnergy := newPropertyMetricDescriptor(0xC0, "normalDirectionCumulativeElectricEnergy", "joules", cumulativeReading,
-		prefix+"normal_direction_electric_energy_joules_total", "Measured cumulative amount of electric energy (normal direction)", deviceObjectLabels)
+		prefix+"normal_direction_electric_energy_joules_total", "Measured cumulative amount of electric energy (normal direction)", instanceLabels)
 	reverseDirectionCumulativeElectricEnergy := newPropertyMetricDescriptor(0xC1, "reverseDirectionCumulativeElectricEnergy", "joules", cumulativeReading,
-		prefix+"reverse_direction_electric_energy_joules_total", "Measured cumulative amount of electric energy (reverse direction)", deviceObjectLabels)
+		prefix+"reverse_direction_electric_energy_joules_total", "Measured cumulative amount of electric energy (reverse direction)", instanceLabels)
 	instantaneousElectricPower := newPropertyMetricDescriptor(0xC6, "instantaneousElectricPower", "watts", instantaneousReading,
-		prefix+"electric_power_watts", "Measured instantaneous amount of electric energy", deviceObjectLabels)
+		prefix+"electric_power_watts", "Measured instantaneous amount of electric energy", instanceLabels)
 	phaseLabels := []string{"host", "eoj", "phase"}
 	channelPhaseLabels := []string{"host", "eoj", "channel", "phase"}
 	directionLabels := []string{"host", "eoj", "channel", "direction"}
@@ -79,7 +79,7 @@ func NewPowerDistributionBoardMeteringCollector(
 		shortName := "measurementChannel" + channel
 		help := "Measurement channel " + channel
 		channelEnergy[i] = newPropertyMetricDescriptor(epc, shortName, "joules", cumulativeReading,
-			prefix+"measurement_channel"+channel+"_joules_total", help, deviceObjectLabels)
+			prefix+"measurement_channel"+channel+"_joules_total", help, instanceLabels)
 		channelCurrent[i] = newPropertyMetricDescriptor(epc, shortName, "amperes", instantaneousReading,
 			prefix+"measurement_channel"+channel+"_amperes", help, phaseLabels)
 		descs = append(descs, channelEnergy[i], channelCurrent[i])
@@ -87,9 +87,9 @@ func NewPowerDistributionBoardMeteringCollector(
 	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &PowerDistributionBoardMeteringCollector{
-		deviceObjectCollector: newDeviceObjectCollector(interval, targets, descs, get,
-			func(deviceObject echonetlite.DeviceObject, reading *echonetlite.PowerDistributionBoardMetering) []prometheus.Metric {
-				host, eoj := deviceObject.Host(), deviceObject.EOJ().String()
+		instanceCollector: newInstanceCollector(interval, deviceInstances, descs, get,
+			func(deviceInstance echonetlite.Instance, reading *echonetlite.PowerDistributionBoardMetering) []prometheus.Metric {
+				host, eoj := deviceInstance.Host(), deviceInstance.EOJ().String()
 				var metrics []prometheus.Metric
 				powers := reading.InstantaneousElectricPowerListSimplex
 				for i, value := range powers.InstantaneousElectricPower {

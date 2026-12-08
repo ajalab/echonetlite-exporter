@@ -11,9 +11,9 @@ import (
 	"github.com/prometheus/client_golang/prometheus/testutil"
 )
 
-func TestDeviceObjectMetricsAcrossClasses(t *testing.T) {
-	gasMeter := echonetlite.NewDeviceObject("192.0.2.10", echonetlite.EOJ{0x02, 0x82, 0x01})
-	wattHourMeter := echonetlite.NewDeviceObject("192.0.2.10", echonetlite.EOJ{0x02, 0x80, 0x01})
+func TestSuperClassMetricsAcrossClasses(t *testing.T) {
+	gasMeter := echonetlite.NewInstance("192.0.2.10", echonetlite.EOJ{0x02, 0x82, 0x01})
+	wattHourMeter := echonetlite.NewInstance("192.0.2.10", echonetlite.EOJ{0x02, 0x80, 0x01})
 	protocol := &echonetlite.Protocol{Release: 'R', Revision: 3}
 	manufacturer := &[3]byte{0x00, 0x01, 0x23}
 	gas := NewGasMeterCollector(
@@ -25,7 +25,7 @@ func TestDeviceObjectMetricsAcrossClasses(t *testing.T) {
 				Manufacturer:    manufacturer,
 				ProductCode:     new("ABC-123"),
 			}}, nil
-		}, time.Second, []echonetlite.DeviceObject{gasMeter},
+		}, time.Second, []echonetlite.Instance{gasMeter},
 	)
 	wattHour := NewWattHourMeterCollector(
 		func(context.Context, string, echonetlite.EOJ) (*echonetlite.WattHourMeter, error) {
@@ -35,7 +35,7 @@ func TestDeviceObjectMetricsAcrossClasses(t *testing.T) {
 				FaultStatus:     new(uint8(0x42)),
 				Manufacturer:    manufacturer,
 			}}, nil
-		}, time.Second, []echonetlite.DeviceObject{wattHourMeter},
+		}, time.Second, []echonetlite.Instance{wattHourMeter},
 	)
 	registry := prometheus.NewPedanticRegistry()
 	registry.MustRegister(gas, wattHour)

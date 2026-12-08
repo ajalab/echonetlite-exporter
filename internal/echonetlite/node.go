@@ -21,7 +21,8 @@ func NewNodeScanner(conn *Connection) NodeScanner {
 }
 
 func (s NodeScanner) Scan(ctx context.Context) ([]Node, error) {
-	req := newGetRequest(EOJ{0x0E, 0xF0, 0x01}, []uint8{0x80, 0xD6})
+	nodeProfileInstanceEOJ := EOJ{0x0E, 0xF0, 0x01}
+	req := newGetRequest(nodeProfileInstanceEOJ, []uint8{0x80, 0xD6})
 	responses, err := s.conn.Multicast(ctx, req)
 	if err != nil {
 		return nil, err

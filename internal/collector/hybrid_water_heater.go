@@ -10,14 +10,14 @@ import (
 
 // HybridWaterHeaterCollector collects and publishes metrics for its ECHONET Lite class.
 type HybridWaterHeaterCollector struct {
-	*deviceObjectCollector
+	*instanceCollector
 }
 
 // NewHybridWaterHeaterCollector creates a HybridWaterHeaterCollector.
 func NewHybridWaterHeaterCollector(
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.HybridWaterHeater, error),
 	interval time.Duration,
-	targets []echonetlite.DeviceObject,
+	deviceInstances []echonetlite.Instance,
 ) *HybridWaterHeaterCollector {
 	linkageModeForSolarPowerGeneration := newPropertyMetricDescriptorWithValues(
 		echonetlite.EPCLinkageModeForSolarPowerGeneration,
@@ -53,14 +53,14 @@ func NewHybridWaterHeaterCollector(
 		"remainingWater", "cubic_meters", gaugeReading,
 		"echonetlite_hybrid_water_heater_remaining_water_cubic_meters",
 		"Measured amount of hot water remaining in tank",
-		deviceObjectLabels,
+		instanceLabels,
 	)
 	tankCapacity := newPropertyMetricDescriptor(
 		echonetlite.EPCTankCapacity,
 		"tankCapacity", "cubic_meters", gaugeReading,
 		"echonetlite_hybrid_water_heater_tank_capacity_cubic_meters",
 		"Tank capacity",
-		deviceObjectLabels,
+		instanceLabels,
 	)
 	const classShortName = "hybrid_water_heater"
 	prefix := "echonetlite_" + classShortName + "_"
@@ -78,10 +78,10 @@ func NewHybridWaterHeaterCollector(
 	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &HybridWaterHeaterCollector{
-		deviceObjectCollector: newDeviceObjectCollector(interval, targets, descs, get,
-			func(deviceObject echonetlite.DeviceObject, reading *echonetlite.HybridWaterHeater) []prometheus.Metric {
+		instanceCollector: newInstanceCollector(interval, deviceInstances, descs, get,
+			func(deviceInstance echonetlite.Instance, reading *echonetlite.HybridWaterHeater) []prometheus.Metric {
 				// TODO: Migrate these legacy 0/1 state metrics to ECHONET Lite numeric codes.
-				host, eoj := deviceObject.Host(), deviceObject.EOJ().String()
+				host, eoj := deviceInstance.Host(), deviceInstance.EOJ().String()
 				metrics := []prometheus.Metric{
 					prometheus.MustNewConstMetric(linkageModeForSolarPowerGeneration.desc, prometheus.GaugeValue, float64(reading.LinkageModeForSolarPowerGeneration), host, eoj),
 				}

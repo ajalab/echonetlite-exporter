@@ -10,29 +10,29 @@ import (
 
 // WattHourMeterCollector collects and publishes metrics for its ECHONET Lite class.
 type WattHourMeterCollector struct {
-	*deviceObjectCollector
+	*instanceCollector
 }
 
 // NewWattHourMeterCollector creates a WattHourMeterCollector.
 func NewWattHourMeterCollector(
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.WattHourMeter, error),
 	interval time.Duration,
-	targets []echonetlite.DeviceObject,
+	deviceInstances []echonetlite.Instance,
 ) *WattHourMeterCollector {
 	cumulativeElectricEnergy := newPropertyMetricDescriptor(
 		echonetlite.EPCCumulativeElectricEnergy,
 		"cumulativeElectricEnergy", "joules", cumulativeReading,
 		"echonetlite_watt_hour_meter_electric_energy_joules_total",
 		"Cumulative amounts of electric energy measurement value",
-		deviceObjectLabels,
+		instanceLabels,
 	)
 	descs := []metricDescriptor{cumulativeElectricEnergy}
 	superClass := newSuperClassMetrics("watt_hour_meter")
 	descs = append(descs, superClass.descriptors()...)
 	return &WattHourMeterCollector{
-		deviceObjectCollector: newDeviceObjectCollector(interval, targets, descs, get,
-			func(deviceObject echonetlite.DeviceObject, reading *echonetlite.WattHourMeter) []prometheus.Metric {
-				host, eoj := deviceObject.Host(), deviceObject.EOJ().String()
+		instanceCollector: newInstanceCollector(interval, deviceInstances, descs, get,
+			func(deviceInstance echonetlite.Instance, reading *echonetlite.WattHourMeter) []prometheus.Metric {
+				host, eoj := deviceInstance.Host(), deviceInstance.EOJ().String()
 				metrics := []prometheus.Metric{
 					prometheus.MustNewConstMetric(cumulativeElectricEnergy.desc, prometheus.CounterValue, float64(reading.CumulativeElectricEnergy)*reading.CumulativeAmountsOfElectricEnergyUnit*joulesPerKilowattHour, host, eoj),
 				}

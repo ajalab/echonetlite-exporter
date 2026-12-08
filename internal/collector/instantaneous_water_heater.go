@@ -10,14 +10,14 @@ import (
 
 // InstantaneousWaterHeaterCollector collects and publishes metrics for its ECHONET Lite class.
 type InstantaneousWaterHeaterCollector struct {
-	*deviceObjectCollector
+	*instanceCollector
 }
 
 // NewInstantaneousWaterHeaterCollector creates a InstantaneousWaterHeaterCollector.
 func NewInstantaneousWaterHeaterCollector(
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.InstantaneousWaterHeater, error),
 	interval time.Duration,
-	targets []echonetlite.DeviceObject,
+	deviceInstances []echonetlite.Instance,
 ) *InstantaneousWaterHeaterCollector {
 	hotWaterHeatingStatus := newPropertyMetricDescriptorWithValues(
 		echonetlite.EPCHotWaterHeatingStatus,
@@ -45,14 +45,14 @@ func NewInstantaneousWaterHeaterCollector(
 		"targetSuppliedWaterTemperature", "celsius", gaugeReading,
 		"echonetlite_instantaneous_water_heater_target_supplied_water_temperature_celsius",
 		"Set value of hot water temperature",
-		deviceObjectLabels,
+		instanceLabels,
 	)
 	targetBathWaterTemperature := newPropertyMetricDescriptor(
 		echonetlite.EPCTargetBathWaterTemperature,
 		"targetBathWaterTemperature", "celsius", gaugeReading,
 		"echonetlite_instantaneous_water_heater_target_bath_water_temperature_celsius",
 		"Set value of bath temperature",
-		deviceObjectLabels,
+		instanceLabels,
 	)
 	showerHotWaterSupplyStatus := newPropertyMetricDescriptorWithValues(
 		echonetlite.EPCShowerHotWaterSupplyStatus,
@@ -80,7 +80,7 @@ func NewInstantaneousWaterHeaterCollector(
 	hotWaterWarmerSetting := newPropertyMetricDescriptorWithValues(0xD2, "hotWaterWarmerSetting",
 		prefix+"hot_water_warmer_setting", "Hot water warmer setting", `{"65":"Hot water warmer operation","66":"Hot water warmer operation resetting"}`)
 	remainingAutomaticOperationTime := newPropertyMetricDescriptor(0xDB, "remainingAutomaticOperationTime", "seconds", gaugeReading,
-		prefix+"remaining_automatic_operation_time_seconds", "Remaining Automatic operation time", deviceObjectLabels)
+		prefix+"remaining_automatic_operation_time_seconds", "Remaining Automatic operation time", instanceLabels)
 	targetBathAdditionalBoilupOperation := newPropertyMetricDescriptorWithValues(0xE4, "targetBathAdditionalBoilupOperation",
 		prefix+"target_bath_additional_boilup_operation", "Bath additional boil-up operation setting", `{"65":"Additional boil-up ON","66":"Additional boil-up OFF"}`)
 	bathHotWaterAddition := newPropertyMetricDescriptorWithValues(0xE5, "bathHotWaterAddition",
@@ -88,11 +88,11 @@ func NewInstantaneousWaterHeaterCollector(
 	bathLukewarmWaterFunction := newPropertyMetricDescriptorWithValues(0xE6, "bathLukewarmWaterFunction",
 		prefix+"bath_lukewarm_water_function", "Bath water temperature lowering operation setting", `{"65":"Hot water temperature lowering ON","66":"Hot water temperature lowering OFF"}`)
 	bathWaterVolume1 := newPropertyMetricDescriptor(0xE7, "bathWaterVolume1", "cubic_meters", gaugeReading,
-		prefix+"bath_water_volume1_cubic_meters", "Bath hot water volume setting 1", deviceObjectLabels)
+		prefix+"bath_water_volume1_cubic_meters", "Bath hot water volume setting 1", instanceLabels)
 	bathroomPriority := newPropertyMetricDescriptorWithValues(0xE9, "bathroomPriority",
 		prefix+"bathroom_priority", "Bathroom priority setting", `{"65":"Bathroom priority ON","66":"Bathroom priority OFF"}`)
 	bathWaterVolume3 := newPropertyMetricDescriptor(0xEE, "bathWaterVolume3", "cubic_meters", gaugeReading,
-		prefix+"bath_water_volume3_cubic_meters", "Bath hot water volume setting 3", deviceObjectLabels)
+		prefix+"bath_water_volume3_cubic_meters", "Bath hot water volume setting 3", instanceLabels)
 	descs := []metricDescriptor{
 		hotWaterHeatingStatus, bathWaterHeatingStatus, automaticBathOperation, targetSuppliedWaterTemperature, targetBathWaterTemperature, showerHotWaterSupplyStatus, kitchenHotWaterSupplyStatus, bathOperationStatus,
 		hotWaterWarmerSetting,
@@ -102,10 +102,10 @@ func NewInstantaneousWaterHeaterCollector(
 	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &InstantaneousWaterHeaterCollector{
-		deviceObjectCollector: newDeviceObjectCollector(interval, targets, descs, get,
-			func(deviceObject echonetlite.DeviceObject, reading *echonetlite.InstantaneousWaterHeater) []prometheus.Metric {
+		instanceCollector: newInstanceCollector(interval, deviceInstances, descs, get,
+			func(deviceInstance echonetlite.Instance, reading *echonetlite.InstantaneousWaterHeater) []prometheus.Metric {
 				// TODO: Migrate these legacy 0/1 state metrics to ECHONET Lite numeric codes.
-				host, eoj := deviceObject.Host(), deviceObject.EOJ().String()
+				host, eoj := deviceInstance.Host(), deviceInstance.EOJ().String()
 				metrics := []prometheus.Metric{
 					prometheus.MustNewConstMetric(hotWaterHeatingStatus.desc, prometheus.GaugeValue, float64(reading.HotWaterHeatingStatus), host, eoj),
 					prometheus.MustNewConstMetric(bathWaterHeatingStatus.desc, prometheus.GaugeValue, float64(reading.BathWaterHeatingStatus), host, eoj),

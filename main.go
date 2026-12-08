@@ -23,7 +23,7 @@ var (
 	webListenAddr         = flag.String("web.listenAddr", ":9200", "Address to listen on for HTTP requests")
 	netMulticastInterface = flag.String("net.multicastInterface", "", "Network interface for UDP multicast")
 	discoveryScanDuration = flag.Duration("discovery.scanDuration", 10*time.Second, "Duration for scanning ECHONET Lite nodes")
-	collectorInterval     = flag.Duration("collector.interval", 15*time.Second, "Interval for collecting metrics from ECHONET Lite device objects")
+	collectorInterval     = flag.Duration("collector.interval", 15*time.Second, "Interval for collecting metrics from ECHONET Lite device instances")
 	responseWait          = flag.Duration("collector.timeout", 10*time.Second, "Response wait per ECHONET Lite Get request, subject to the applicable AIF minimum")
 )
 
@@ -36,49 +36,49 @@ type Exporter struct {
 	collectors []startCollector
 }
 
-func NewExporter(conn *echonetlite.Connection, targets map[uint16][]echonetlite.DeviceObject) *Exporter {
+func NewExporter(conn *echonetlite.Connection, deviceInstancesByClass map[uint16][]echonetlite.Instance) *Exporter {
 	interval := *collectorInterval
 	return &Exporter{
 		collectors: []startCollector{
 			collector.NewPowerDistributionBoardMeteringCollector(
 				echonetlite.NewPowerDistributionBoardMeteringClient(conn).Get,
-				interval, targets[echonetlite.ClassPowerDistributionBoardMetering],
+				interval, deviceInstancesByClass[echonetlite.ClassPowerDistributionBoardMetering],
 			),
 			collector.NewDRElectricEnergyMeterCollector(
 				echonetlite.NewDRElectricEnergyMeterClient(conn).Get,
-				interval, targets[echonetlite.ClassDRElectricEnergyMeter],
+				interval, deviceInstancesByClass[echonetlite.ClassDRElectricEnergyMeter],
 			),
 			collector.NewPVPowerGenerationCollector(
 				echonetlite.NewPVPowerGenerationClient(conn).Get,
-				interval, targets[echonetlite.ClassPVPowerGeneration],
+				interval, deviceInstancesByClass[echonetlite.ClassPVPowerGeneration],
 			),
 			collector.NewStorageBatteryCollector(
 				echonetlite.NewStorageBatteryClient(conn).Get,
-				interval, targets[echonetlite.ClassStorageBattery],
+				interval, deviceInstancesByClass[echonetlite.ClassStorageBattery],
 			),
 			collector.NewMultipleInputPCSCollector(
 				echonetlite.NewMultipleInputPCSClient(conn).Get,
-				interval, targets[echonetlite.ClassMultipleInputPCS],
+				interval, deviceInstancesByClass[echonetlite.ClassMultipleInputPCS],
 			),
 			collector.NewInstantaneousWaterHeaterCollector(
 				echonetlite.NewInstantaneousWaterHeaterClient(conn).Get,
-				interval, targets[echonetlite.ClassInstantaneousWaterHeater],
+				interval, deviceInstancesByClass[echonetlite.ClassInstantaneousWaterHeater],
 			),
 			collector.NewWattHourMeterCollector(
 				echonetlite.NewWattHourMeterClient(conn).Get,
-				interval, targets[echonetlite.ClassWattHourMeter],
+				interval, deviceInstancesByClass[echonetlite.ClassWattHourMeter],
 			),
 			collector.NewWaterFlowMeterCollector(
 				echonetlite.NewWaterFlowMeterClient(conn).Get,
-				interval, targets[echonetlite.ClassWaterFlowMeter],
+				interval, deviceInstancesByClass[echonetlite.ClassWaterFlowMeter],
 			),
 			collector.NewGasMeterCollector(
 				echonetlite.NewGasMeterClient(conn).Get,
-				interval, targets[echonetlite.ClassGasMeter],
+				interval, deviceInstancesByClass[echonetlite.ClassGasMeter],
 			),
 			collector.NewHybridWaterHeaterCollector(
 				echonetlite.NewHybridWaterHeaterClient(conn).Get,
-				interval, targets[echonetlite.ClassHybridWaterHeater],
+				interval, deviceInstancesByClass[echonetlite.ClassHybridWaterHeater],
 			),
 		},
 	}
@@ -96,7 +96,7 @@ func (e *Exporter) Start(ctx context.Context) {
 	}
 }
 
-func scanTargets(ctx context.Context, conn *echonetlite.Connection) (map[uint16][]echonetlite.DeviceObject, error) {
+func scanDeviceInstances(ctx context.Context, conn *echonetlite.Connection) (map[uint16][]echonetlite.Instance, error) {
 	reqCtx, cancel := context.WithTimeout(ctx, *discoveryScanDuration)
 	defer cancel()
 
@@ -109,14 +109,14 @@ func scanTargets(ctx context.Context, conn *echonetlite.Connection) (map[uint16]
 	}
 	slog.Info(fmt.Sprintf("scanned %d ECHONET Lite nodes", len(nodes)))
 
-	targets := make(map[uint16][]echonetlite.DeviceObject)
+	deviceInstancesByClass := make(map[uint16][]echonetlite.Instance)
 	for _, node := range nodes {
-		for _, eoj := range node.NodeProfile.SelfNodeInstanceListS {
-			class := eoj.Class()
-			targets[class] = append(targets[class], echonetlite.NewDeviceObject(node.Host, eoj))
+		for _, deviceInstanceEOJ := range node.NodeProfile.SelfNodeInstanceListS {
+			class := deviceInstanceEOJ.Class()
+			deviceInstancesByClass[class] = append(deviceInstancesByClass[class], echonetlite.NewInstance(node.Host, deviceInstanceEOJ))
 		}
 	}
-	return targets, nil
+	return deviceInstancesByClass, nil
 }
 
 func main() {
@@ -143,12 +143,12 @@ func main() {
 	}
 	defer conn.Close()
 
-	targets, err := scanTargets(ctx, conn)
+	deviceInstancesByClass, err := scanDeviceInstances(ctx, conn)
 	if err != nil {
 		log.Fatalf("startup failed: failed to scan nodes: %v", err)
 	}
 
-	exporter := NewExporter(conn, targets)
+	exporter := NewExporter(conn, deviceInstancesByClass)
 	exporter.RegisterCollectors()
 	exporter.Start(ctx)
 
