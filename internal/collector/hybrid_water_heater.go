@@ -8,18 +8,18 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 )
 
-// HybridWaterHeaterCollector collects and publishes metrics for its ECHONET Lite device class.
+// HybridWaterHeaterCollector collects and publishes metrics for its ECHONET Lite class.
 type HybridWaterHeaterCollector struct {
-	*collector
+	*deviceObjectCollector
 }
 
 // NewHybridWaterHeaterCollector creates a HybridWaterHeaterCollector.
 func NewHybridWaterHeaterCollector(
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.HybridWaterHeater, error),
 	interval time.Duration,
-	targets []echonetlite.Device,
+	targets []echonetlite.DeviceObject,
 ) *HybridWaterHeaterCollector {
-	solarLinkage := newPropertyMetricDescriptorWithValues(
+	linkageModeForSolarPowerGeneration := newPropertyMetricDescriptorWithValues(
 		echonetlite.EPCLinkageModeForSolarPowerGeneration,
 		"linkageModeForSolarPowerGeneration",
 		"echonetlite_hybrid_water_heater_linkage_mode_for_solar_power_generation",
@@ -27,21 +27,21 @@ func NewHybridWaterHeaterCollector(
 		`{"65":"Mode off","66":"Household consumption","67":"Prioritizing electricity sales","68":"Economic efficiency"}`,
 	)
 	const waterHeatingValues = `{"65":"Water is heating.","66":"Water is not heating."}`
-	waterHeating := newPropertyMetricDescriptorWithValues(
+	waterHeatingStatus := newPropertyMetricDescriptorWithValues(
 		echonetlite.EPCWaterHeatingStatus,
 		"waterHeatingStatus",
 		"echonetlite_hybrid_water_heater_water_heating_status",
 		"Water heating status",
 		waterHeatingValues,
 	)
-	heater := newPropertyMetricDescriptorWithValues(
+	heaterStatus := newPropertyMetricDescriptorWithValues(
 		echonetlite.EPCHeaterStatus,
 		"heaterStatus",
 		"echonetlite_hybrid_water_heater_heater_status",
 		"Heater status",
 		waterHeatingValues,
 	)
-	hotWaterSupply := newPropertyMetricDescriptorWithValues(
+	hotWaterSupplyStatus := newPropertyMetricDescriptorWithValues(
 		echonetlite.EPCHotWaterSupplyStatus,
 		"hotWaterSupplyStatus",
 		"echonetlite_hybrid_water_heater_hot_water_supply_status",
@@ -53,17 +53,17 @@ func NewHybridWaterHeaterCollector(
 		"remainingWater", "cubic_meters", gaugeReading,
 		"echonetlite_hybrid_water_heater_remaining_water_cubic_meters",
 		"Measured amount of hot water remaining in tank",
-		deviceLabels,
+		deviceObjectLabels,
 	)
 	tankCapacity := newPropertyMetricDescriptor(
 		echonetlite.EPCTankCapacity,
 		"tankCapacity", "cubic_meters", gaugeReading,
 		"echonetlite_hybrid_water_heater_tank_capacity_cubic_meters",
 		"Tank capacity",
-		deviceLabels,
+		deviceObjectLabels,
 	)
-	const deviceClassName = "hybrid_water_heater"
-	prefix := "echonetlite_" + deviceClassName + "_"
+	const classShortName = "hybrid_water_heater"
+	prefix := "echonetlite_" + classShortName + "_"
 	automaticWaterHeating := newPropertyMetricDescriptorWithValues(0xB0, "automaticWaterHeating",
 		prefix+"automatic_water_heating", "Automatic water heating setting", `{"65":"Automatic water heating","66":"Manual water heating","67":"Water heating manual stop"}`)
 	hotWaterSupplyModeForAuxiliaryHeatSourceMachine := newPropertyMetricDescriptorWithValues(0xB6, "hotWaterSupplyModeForAuxiliaryHeatSourceMachine",
@@ -71,28 +71,28 @@ func NewHybridWaterHeaterCollector(
 	heaterModeForAuxiliaryHeatSourceMachine := newPropertyMetricDescriptorWithValues(0xB7, "heaterModeForAuxiliaryHeatSourceMachine",
 		prefix+"heater_mode_for_auxiliary_heat_source_machine", "Heater mode setting for auxiliary heat source machine.", `{"65":"Set","66":"No setting"}`)
 	descs := []metricDescriptor{
-		solarLinkage, waterHeating, heater, hotWaterSupply, remainingWater, tankCapacity,
+		linkageModeForSolarPowerGeneration, waterHeatingStatus, heaterStatus, hotWaterSupplyStatus, remainingWater, tankCapacity,
 		automaticWaterHeating,
 		hotWaterSupplyModeForAuxiliaryHeatSourceMachine, heaterModeForAuxiliaryHeatSourceMachine,
 	}
-	superClass := newSuperClassMetrics(deviceClassName)
+	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &HybridWaterHeaterCollector{
-		collector: newCollector(interval, targets, descs, get,
-			func(device echonetlite.Device, reading *echonetlite.HybridWaterHeater) []prometheus.Metric {
+		deviceObjectCollector: newDeviceObjectCollector(interval, targets, descs, get,
+			func(deviceObject echonetlite.DeviceObject, reading *echonetlite.HybridWaterHeater) []prometheus.Metric {
 				// TODO: Migrate these legacy 0/1 state metrics to ECHONET Lite numeric codes.
-				host, eoj := device.Host(), device.EOJ().String()
+				host, eoj := deviceObject.Host(), deviceObject.EOJ().String()
 				metrics := []prometheus.Metric{
-					prometheus.MustNewConstMetric(solarLinkage.desc, prometheus.GaugeValue, float64(reading.LinkageModeForSolarPowerGeneration), host, eoj),
+					prometheus.MustNewConstMetric(linkageModeForSolarPowerGeneration.desc, prometheus.GaugeValue, float64(reading.LinkageModeForSolarPowerGeneration), host, eoj),
 				}
 				if reading.WaterHeatingStatus != nil {
-					metrics = append(metrics, prometheus.MustNewConstMetric(waterHeating.desc, prometheus.GaugeValue, float64(*reading.WaterHeatingStatus), host, eoj))
+					metrics = append(metrics, prometheus.MustNewConstMetric(waterHeatingStatus.desc, prometheus.GaugeValue, float64(*reading.WaterHeatingStatus), host, eoj))
 				}
 				if reading.HeaterStatus != nil {
-					metrics = append(metrics, prometheus.MustNewConstMetric(heater.desc, prometheus.GaugeValue, float64(*reading.HeaterStatus), host, eoj))
+					metrics = append(metrics, prometheus.MustNewConstMetric(heaterStatus.desc, prometheus.GaugeValue, float64(*reading.HeaterStatus), host, eoj))
 				}
 				if reading.HotWaterSupplyStatus != nil {
-					metrics = append(metrics, prometheus.MustNewConstMetric(hotWaterSupply.desc, prometheus.GaugeValue, float64(*reading.HotWaterSupplyStatus), host, eoj))
+					metrics = append(metrics, prometheus.MustNewConstMetric(hotWaterSupplyStatus.desc, prometheus.GaugeValue, float64(*reading.HotWaterSupplyStatus), host, eoj))
 				}
 				if reading.RemainingWater != nil {
 					metrics = append(metrics, prometheus.MustNewConstMetric(remainingWater.desc, prometheus.GaugeValue, float64(*reading.RemainingWater)/1_000, host, eoj))

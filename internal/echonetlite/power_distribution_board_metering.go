@@ -87,7 +87,7 @@ type CumulativeElectricEnergyListSimplex struct {
 
 func (p *PowerDistributionBoardMeteringClient) Get(ctx context.Context, host string, eoj EOJ) (*PowerDistributionBoardMetering, error) {
 	read := propertyReader{conn: p.conn, host: host, eoj: eoj}
-	supported, err := read.readableProperties(ctx)
+	supported, err := read.readGetPropertyMap(ctx)
 	if err != nil {
 		return nil, err
 	}

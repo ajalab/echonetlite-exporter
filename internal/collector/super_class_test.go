@@ -11,9 +11,9 @@ import (
 	"github.com/prometheus/client_golang/prometheus/testutil"
 )
 
-func TestDeviceMetricsAcrossClasses(t *testing.T) {
-	gasMeter := echonetlite.NewDevice("192.0.2.10", echonetlite.EOJ{0x02, 0x82, 0x01})
-	wattHourMeter := echonetlite.NewDevice("192.0.2.10", echonetlite.EOJ{0x02, 0x80, 0x01})
+func TestDeviceObjectMetricsAcrossClasses(t *testing.T) {
+	gasMeter := echonetlite.NewDeviceObject("192.0.2.10", echonetlite.EOJ{0x02, 0x82, 0x01})
+	wattHourMeter := echonetlite.NewDeviceObject("192.0.2.10", echonetlite.EOJ{0x02, 0x80, 0x01})
 	protocol := &echonetlite.Protocol{Release: 'R', Revision: 3}
 	manufacturer := &[3]byte{0x00, 0x01, 0x23}
 	gas := NewGasMeterCollector(
@@ -25,7 +25,7 @@ func TestDeviceMetricsAcrossClasses(t *testing.T) {
 				Manufacturer:    manufacturer,
 				ProductCode:     new("ABC-123"),
 			}}, nil
-		}, time.Second, []echonetlite.Device{gasMeter},
+		}, time.Second, []echonetlite.DeviceObject{gasMeter},
 	)
 	wattHour := NewWattHourMeterCollector(
 		func(context.Context, string, echonetlite.EOJ) (*echonetlite.WattHourMeter, error) {
@@ -35,26 +35,26 @@ func TestDeviceMetricsAcrossClasses(t *testing.T) {
 				FaultStatus:     new(uint8(0x42)),
 				Manufacturer:    manufacturer,
 			}}, nil
-		}, time.Second, []echonetlite.Device{wattHourMeter},
+		}, time.Second, []echonetlite.DeviceObject{wattHourMeter},
 	)
 	registry := prometheus.NewPedanticRegistry()
 	registry.MustRegister(gas, wattHour)
-	gas.collect(t.Context())
-	wattHour.collect(t.Context())
+	gas.poll(t.Context())
+	wattHour.poll(t.Context())
 
 	const want = `
 # HELP echonetlite_device_fault_status Fault status. values={"65":"Fault occurred.","66":"No fault has occurred."} EPC=0x88
 # TYPE echonetlite_device_fault_status gauge
-echonetlite_device_fault_status{device_class="gas_meter",eoj="028201",host="192.0.2.10"} 65
-echonetlite_device_fault_status{device_class="watt_hour_meter",eoj="028001",host="192.0.2.10"} 66
+echonetlite_device_fault_status{class="gas_meter",eoj="028201",host="192.0.2.10"} 65
+echonetlite_device_fault_status{class="watt_hour_meter",eoj="028001",host="192.0.2.10"} 66
 # HELP echonetlite_device_info Standard version information (EPC=0x82), Manufacturer code (EPC=0x8A), and Product code (EPC=0x8C).
 # TYPE echonetlite_device_info gauge
-echonetlite_device_info{appendix_version="R.3",device_class="gas_meter",eoj="028201",host="192.0.2.10",manufacturer_code="0x000123",product_code="ABC-123"} 1
-echonetlite_device_info{appendix_version="R.3",device_class="watt_hour_meter",eoj="028001",host="192.0.2.10",manufacturer_code="0x000123",product_code=""} 1
+echonetlite_device_info{appendix_version="R.3",class="gas_meter",eoj="028201",host="192.0.2.10",manufacturer_code="0x000123",product_code="ABC-123"} 1
+echonetlite_device_info{appendix_version="R.3",class="watt_hour_meter",eoj="028001",host="192.0.2.10",manufacturer_code="0x000123",product_code=""} 1
 # HELP echonetlite_device_operation_status Operation status. values={"48":"ON","49":"OFF"} EPC=0x80
 # TYPE echonetlite_device_operation_status gauge
-echonetlite_device_operation_status{device_class="gas_meter",eoj="028201",host="192.0.2.10"} 48
-echonetlite_device_operation_status{device_class="watt_hour_meter",eoj="028001",host="192.0.2.10"} 49
+echonetlite_device_operation_status{class="gas_meter",eoj="028201",host="192.0.2.10"} 48
+echonetlite_device_operation_status{class="watt_hour_meter",eoj="028001",host="192.0.2.10"} 49
 `
 	if err := testutil.GatherAndCompare(registry, strings.NewReader(want),
 		"echonetlite_device_fault_status", "echonetlite_device_info", "echonetlite_device_operation_status"); err != nil {

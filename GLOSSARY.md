@@ -1,8 +1,8 @@
 # ECHONET Lite Glossary
 
-This glossary defines terms used in the ECHONET Lite Specification Version 1.14.
+This glossary defines terms used in the ECHONET Lite Specification Version 1.14 and the Machine Readable Appendix (MRA).
 
-<!-- Scope policy: Do not include information about individual device classes, including class names, codes, properties, and examples. -->
+<!-- Scope policy: Do not include information about individual classes, including class names, codes, properties, and examples. -->
 
 ## Device
 
@@ -26,11 +26,27 @@ An object whose properties represent node-level information, such as node status
 
 ## Class
 
-A type of object defined by its properties and their access rules. A class is identified by the pair `X1.X2`, where `X1` is the class group code and `X2` is the class code within that group.
+A type of object defined by its properties and their access rules. The specification denotes a class by `[X1.X2]`, the combination of its class group code and class code. The dot is a separator in the notation. The EOJ carries `X1` and `X2` as consecutive bytes.
 
 ## Class Group
 
-A category of object classes identified by a one-byte class group code (`X1`), the first byte of the EOJ.
+A category of classes.
+
+## Class Group Code
+
+The one-byte code (`X1`) that identifies a class group. It is the first byte of the EOJ.
+
+## Class Code
+
+The one-byte code (`X2`) that identifies a class within its class group. It is the second byte of the EOJ.
+
+## Class Name (`className`)
+
+The name listed alongside a class code in the specification's class code tables. The MRA `className` field gives the name in Japanese (`ja`) and English (`en`).
+
+## Short Name (`shortName`)
+
+The MRA field that gives a class or property a concise, machine-readable name.
 
 ## Instance
 

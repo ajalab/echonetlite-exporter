@@ -42,12 +42,12 @@ func NewHybridWaterHeaterClient(conn *Connection) *HybridWaterHeaterClient {
 
 func (c *HybridWaterHeaterClient) Get(ctx context.Context, host string, eoj EOJ) (*HybridWaterHeater, error) {
 	read := propertyReader{conn: c.conn, host: host, eoj: eoj, minimumWait: 10 * time.Second}
-	supported, err := read.readableProperties(ctx)
+	supported, err := read.readGetPropertyMap(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	// AIF §3.1.4 allows these device properties to be read together.
+	// AIF §3.1.4 allows these device object properties to be read together.
 	values, err := read.group(ctx, []uint8{EPCLinkageModeForSolarPowerGeneration},
 		supportedEPCs(supported, EPCWaterHeatingStatus, EPCHotWaterSupplyStatus))
 	if err != nil {

@@ -40,35 +40,35 @@ func assertMRAMetricConventions(t *testing.T, registry *prometheus.Registry, cla
 		t.Fatal("ECHONETLITE_MRA_DIR must point to the extracted MRA directory")
 	}
 
-	classCode := fmt.Sprintf("0x%04X", class)
-	objectDir := "devices"
+	classID := fmt.Sprintf("0x%04X", class)
+	classDir := "devices"
 	if class == 0 {
-		objectDir = "superClass"
+		classDir = "superClass"
 	}
-	path := filepath.Join(dir, objectDir, classCode+".json")
+	path := filepath.Join(dir, classDir, classID+".json")
 	data, err := os.ReadFile(path)
 	if err != nil {
-		t.Fatalf("read MRA object definition %s: %v", classCode, err)
+		t.Fatalf("read MRA class definition %s: %v", classID, err)
 	}
-	var device struct {
-		EOJ        string        `json:"eoj"`
+	var classDefinition struct {
+		ClassID    string        `json:"eoj"`
 		ShortName  string        `json:"shortName"`
 		Properties []mraProperty `json:"elProperties"`
 	}
-	if err := json.Unmarshal(data, &device); err != nil {
-		t.Fatalf("decode MRA object definition %s: %v", classCode, err)
+	if err := json.Unmarshal(data, &classDefinition); err != nil {
+		t.Fatalf("decode MRA class definition %s: %v", classID, err)
 	}
-	if class != 0 && (device.EOJ != classCode || device.ShortName == "") {
-		t.Fatalf("MRA file %s must describe device class %s and provide its shortName", path, classCode)
+	if class != 0 && (classDefinition.ClassID != classID || classDefinition.ShortName == "") {
+		t.Fatalf("MRA file %s must describe class %s and provide its shortName", path, classID)
 	}
-	className := metricSnakeCase(device.ShortName)
+	metricPrefix := "echonetlite_" + metricSnakeCase(classDefinition.ShortName)
 	if class == 0 {
-		className = "device"
+		metricPrefix = "echonetlite_device"
 	}
 
 	families, err := registry.Gather()
 	if err != nil {
-		t.Fatalf("%s: gather metric families: %v", classCode, err)
+		t.Fatalf("%s: gather metric families: %v", classID, err)
 	}
 	unmatched := make(map[string]int, len(families))
 	for index, family := range families {
@@ -89,7 +89,7 @@ func assertMRAMetricConventions(t *testing.T, registry *prometheus.Registry, cla
 		t.Fatalf("decode MRA definitions: %v", err)
 	}
 	mraProperties := make(map[string]mraProperty)
-	for _, property := range device.Properties {
+	for _, property := range classDefinition.Properties {
 		mraProperties[property.ShortName] = property
 	}
 
@@ -100,11 +100,11 @@ func assertMRAMetricConventions(t *testing.T, registry *prometheus.Registry, cla
 		}
 		mra, ok := mraProperties[descriptor.propertyShortName]
 		if !ok {
-			t.Errorf("%s: no MRA property with shortName %q", classCode, descriptor.propertyShortName)
+			t.Errorf("%s: no MRA property with shortName %q", classID, descriptor.propertyShortName)
 			continue
 		}
 		if mra.PropertyName.English == "" {
-			t.Errorf("%s/%s: MRA property %q must provide propertyName.en", classCode, mra.EPC, mra.ShortName)
+			t.Errorf("%s/%s: MRA property %q must provide propertyName.en", classID, mra.EPC, mra.ShortName)
 			continue
 		}
 
@@ -121,7 +121,7 @@ func assertMRAMetricConventions(t *testing.T, registry *prometheus.Registry, cla
 		if qualifier != "" {
 			words = slices.DeleteFunc(words, func(word string) bool { return word == qualifier })
 		}
-		nameParts := []string{"echonetlite", className, strings.Join(words, "_")}
+		nameParts := []string{metricPrefix, strings.Join(words, "_")}
 		if descriptor.unit != "" {
 			nameParts = append(nameParts, descriptor.unit)
 		}
@@ -135,7 +135,7 @@ func assertMRAMetricConventions(t *testing.T, registry *prometheus.Registry, cla
 			var found bool
 			propertyData, found = shared.Definitions[strings.TrimPrefix(propertyData.Ref, "#/definitions/")]
 			if !found {
-				t.Fatalf("%s/%s: MRA definition %q not found", classCode, mra.EPC, mra.Data.Ref)
+				t.Fatalf("%s/%s: MRA definition %q not found", classID, mra.EPC, mra.Data.Ref)
 			}
 		}
 		if propertyData.Type == "state" {
@@ -145,7 +145,7 @@ func assertMRAMetricConventions(t *testing.T, registry *prometheus.Registry, cla
 		// Check descriptor metadata even when the fixture has no sample for it.
 		wantDesc := fmt.Sprintf("Desc{fqName: %q, help: %q,", wantName, wantHelp)
 		if !strings.HasPrefix(descriptor.desc.String(), wantDesc) {
-			t.Errorf("%s/%s: got %s, want name %q and HELP %q", classCode, mra.EPC, descriptor.desc, wantName, wantHelp)
+			t.Errorf("%s/%s: got %s, want name %q and HELP %q", classID, mra.EPC, descriptor.desc, wantName, wantHelp)
 		}
 		index, ok := unmatched[wantName]
 		if !ok {
@@ -156,17 +156,17 @@ func assertMRAMetricConventions(t *testing.T, registry *prometheus.Registry, cla
 
 		family := families[index]
 		if family.GetHelp() != wantHelp {
-			t.Errorf("%s/%s: %s HELP = %q, want %q", classCode, mra.EPC, wantName, family.GetHelp(), wantHelp)
+			t.Errorf("%s/%s: %s HELP = %q, want %q", classID, mra.EPC, wantName, family.GetHelp(), wantHelp)
 		}
 		if gotType := family.GetType().String(); gotType != wantType {
 			t.Errorf("%s/%s: %s type = %s, want %s (instantaneous readings and states use gauges, cumulative readings use counters)",
-				classCode, mra.EPC, wantName, gotType, wantType)
+				classID, mra.EPC, wantName, gotType, wantType)
 		}
 	}
 	for _, family := range families {
 		name := family.GetName()
 		if _, ok := unmatched[name]; ok {
-			t.Errorf("%s: unexpected metric family %q; each device metric family must match an expected MRA EPC", classCode, name)
+			t.Errorf("%s: unexpected metric family %q; each device object metric family must match an expected MRA EPC", classID, name)
 		}
 	}
 }

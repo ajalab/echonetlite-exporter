@@ -8,64 +8,64 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 )
 
-// StorageBatteryCollector collects and publishes metrics for its ECHONET Lite device class.
+// StorageBatteryCollector collects and publishes metrics for its ECHONET Lite class.
 type StorageBatteryCollector struct {
-	*collector
+	*deviceObjectCollector
 }
 
 // NewStorageBatteryCollector creates a StorageBatteryCollector.
 func NewStorageBatteryCollector(
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.StorageBattery, error),
 	interval time.Duration,
-	targets []echonetlite.Device,
+	targets []echonetlite.DeviceObject,
 ) *StorageBatteryCollector {
-	chargeableEnergy := newPropertyMetricDescriptor(
+	acChargeableElectricEnergy := newPropertyMetricDescriptor(
 		echonetlite.EPCACChargeableElectricEnergy,
 		"acChargeableElectricEnergy", "joules", gaugeReading,
 		"echonetlite_storage_battery_ac_chargeable_electric_energy_joules",
 		"AC chargeable electric energy",
-		deviceLabels,
+		deviceObjectLabels,
 	)
-	dischargeableEnergy := newPropertyMetricDescriptor(
+	acDischargeableElectricEnergy := newPropertyMetricDescriptor(
 		echonetlite.EPCACDischargeableElectricEnergy,
 		"acDischargeableElectricEnergy", "joules", gaugeReading,
 		"echonetlite_storage_battery_ac_dischargeable_electric_energy_joules",
 		"AC dischargeable electric energy",
-		deviceLabels,
+		deviceObjectLabels,
 	)
-	chargingEnergy := newPropertyMetricDescriptor(
+	acCumulativeChargingElectricEnergy := newPropertyMetricDescriptor(
 		echonetlite.EPCACCumulativeChargingElectricEnergy,
 		"acCumulativeChargingElectricEnergy", "joules", cumulativeReading,
 		"echonetlite_storage_battery_ac_charging_electric_energy_joules_total",
 		"AC measured cumulative charging electric energy",
-		deviceLabels,
+		deviceObjectLabels,
 	)
-	dischargingEnergy := newPropertyMetricDescriptor(
+	acCumulativeDischargingElectricEnergy := newPropertyMetricDescriptor(
 		echonetlite.EPCACCumulativeDischargingElectricEnergy,
 		"acCumulativeDischargingElectricEnergy", "joules", cumulativeReading,
 		"echonetlite_storage_battery_ac_discharging_electric_energy_joules_total",
 		"AC measured cumulative discharging electric energy",
-		deviceLabels,
+		deviceObjectLabels,
 	)
 	boundsLabels := []string{"host", "eoj", "bound"}
-	const deviceClassName = "storage_battery"
-	prefix := "echonetlite_" + deviceClassName + "_"
+	const classShortName = "storage_battery"
+	prefix := "echonetlite_" + classShortName + "_"
 	acEffectiveChargingCapacity := newPropertyMetricDescriptor(0xA0, "acEffectiveChargingCapacity", "joules", gaugeReading,
-		prefix+"ac_effective_charging_capacity_joules", "AC effective capacity (charging)", deviceLabels)
+		prefix+"ac_effective_charging_capacity_joules", "AC effective capacity (charging)", deviceObjectLabels)
 	acEffectiveDischargingCapacity := newPropertyMetricDescriptor(0xA1, "acEffectiveDischargingCapacity", "joules", gaugeReading,
-		prefix+"ac_effective_discharging_capacity_joules", "AC effective capacity (discharging)", deviceLabels)
+		prefix+"ac_effective_discharging_capacity_joules", "AC effective capacity (discharging)", deviceObjectLabels)
 	acChargeableCapacity := newPropertyMetricDescriptor(0xA2, "acChargeableCapacity", "joules", gaugeReading,
-		prefix+"ac_chargeable_capacity_joules", "AC chargeable capacity", deviceLabels)
+		prefix+"ac_chargeable_capacity_joules", "AC chargeable capacity", deviceObjectLabels)
 	acDischargeableCapacity := newPropertyMetricDescriptor(0xA3, "acDischargeableCapacity", "joules", gaugeReading,
-		prefix+"ac_dischargeable_capacity_joules", "AC dischargeable capacity", deviceLabels)
+		prefix+"ac_dischargeable_capacity_joules", "AC dischargeable capacity", deviceObjectLabels)
 	acChargeUpperLimit := newPropertyMetricDescriptor(0xA6, "acChargeUpperLimit", "ratio", gaugeReading,
-		prefix+"ac_charge_upper_limit_ratio", "AC charge upper limit setting", deviceLabels)
+		prefix+"ac_charge_upper_limit_ratio", "AC charge upper limit setting", deviceObjectLabels)
 	acDischargeLowerLimit := newPropertyMetricDescriptor(0xA7, "acDischargeLowerLimit", "ratio", gaugeReading,
-		prefix+"ac_discharge_lower_limit_ratio", "AC discharge lower limit setting", deviceLabels)
+		prefix+"ac_discharge_lower_limit_ratio", "AC discharge lower limit setting", deviceObjectLabels)
 	acTargetChargingElectricEnergy := newPropertyMetricDescriptor(0xAA, "acTargetChargingElectricEnergy", "joules", gaugeReading,
-		prefix+"ac_target_charging_electric_energy_joules", "AC charge amount setting value", deviceLabels)
+		prefix+"ac_target_charging_electric_energy_joules", "AC charge amount setting value", deviceObjectLabels)
 	acTargetDischargingElectricEnergy := newPropertyMetricDescriptor(0xAB, "acTargetDischargingElectricEnergy", "joules", gaugeReading,
-		prefix+"ac_target_discharging_electric_energy_joules", "AC discharge amount setting value", deviceLabels)
+		prefix+"ac_target_discharging_electric_energy_joules", "AC discharge amount setting value", deviceObjectLabels)
 	chargingMethod := newPropertyMetricDescriptorWithValues(0xC1, "chargingMethod",
 		prefix+"charging_method", "Charging method",
 		`{"0":"Others","1":"Maximum charging electric energy charting","2":"Surplus electric energy charging",`+
@@ -75,7 +75,7 @@ func NewStorageBatteryCollector(
 		`{"0":"Others","1":"Maximum discharge electric energy discharging","2":"Load following discharge",`+
 			`"3":"Designated electric energy discharging","4":"Designated current power discharging"}`)
 	acRatedElectricEnergy := newPropertyMetricDescriptor(0xC7, "acRatedElectricEnergy", "joules", gaugeReading,
-		prefix+"ac_rated_electric_energy_joules", "AC rated electric energy", deviceLabels)
+		prefix+"ac_rated_electric_energy_joules", "AC rated electric energy", deviceObjectLabels)
 	minimumAndMaximumChargingElectricPower := newPropertyMetricDescriptor(0xC8, "minimumAndMaximumChargingElectricPower", "watts", gaugeReading,
 		prefix+"minimum_and_maximum_charging_electric_power_watts", "Minimum/maximum charging electric power", boundsLabels)
 	minimumAndMaximumDischargingElectricPower := newPropertyMetricDescriptor(0xC9, "minimumAndMaximumDischargingElectricPower", "watts", gaugeReading,
@@ -96,21 +96,21 @@ func NewStorageBatteryCollector(
 	actualOperationMode := newPropertyMetricDescriptorWithValues(0xCF, "actualOperationMode",
 		prefix+"actual_operation_mode", "Working operation status", operationModeValues)
 	ratedElectricEnergy := newPropertyMetricDescriptor(0xD0, "ratedElectricEnergy", "joules", gaugeReading,
-		prefix+"rated_electric_energy_joules", "Rated electric energy", deviceLabels)
+		prefix+"rated_electric_energy_joules", "Rated electric energy", deviceObjectLabels)
 	ratedCapacity := newPropertyMetricDescriptor(0xD1, "ratedCapacity", "coulombs", gaugeReading,
-		prefix+"rated_capacity_coulombs", "Rated capacity", deviceLabels)
+		prefix+"rated_capacity_coulombs", "Rated capacity", deviceObjectLabels)
 	ratedVoltage := newPropertyMetricDescriptor(0xD2, "ratedVoltage", "volts", gaugeReading,
-		prefix+"rated_voltage_volts", "Rated voltage", deviceLabels)
+		prefix+"rated_voltage_volts", "Rated voltage", deviceObjectLabels)
 	instantaneousChargingAndDischargingElectricPower := newPropertyMetricDescriptor(0xD3, "instantaneousChargingAndDischargingElectricPower", "watts", instantaneousReading,
-		prefix+"charging_and_discharging_electric_power_watts", "Measured instantaneous charging/discharging electric energy", deviceLabels)
+		prefix+"charging_and_discharging_electric_power_watts", "Measured instantaneous charging/discharging electric energy", deviceObjectLabels)
 	instantaneousChargingAndDischargingCurrent := newPropertyMetricDescriptor(0xD4, "instantaneousChargingAndDischargingCurrent", "amperes", instantaneousReading,
-		prefix+"charging_and_discharging_current_amperes", "Measured instantaneous charging/discharging current", deviceLabels)
+		prefix+"charging_and_discharging_current_amperes", "Measured instantaneous charging/discharging current", deviceObjectLabels)
 	instantaneousChargingAndDischargingVoltage := newPropertyMetricDescriptor(0xD5, "instantaneousChargingAndDischargingVoltage", "volts", instantaneousReading,
-		prefix+"charging_and_discharging_voltage_volts", "Measured instantaneous charging/discharging voltage", deviceLabels)
+		prefix+"charging_and_discharging_voltage_volts", "Measured instantaneous charging/discharging voltage", deviceObjectLabels)
 	cumulativeDischargingElectricEnergy := newPropertyMetricDescriptor(0xD6, "cumulativeDischargingElectricEnergy", "joules", cumulativeReading,
-		prefix+"discharging_electric_energy_joules_total", "Measured cumulative discharging electric energy", deviceLabels)
+		prefix+"discharging_electric_energy_joules_total", "Measured cumulative discharging electric energy", deviceObjectLabels)
 	cumulativeChargingElectricEnergy := newPropertyMetricDescriptor(0xD8, "cumulativeChargingElectricEnergy", "joules", cumulativeReading,
-		prefix+"charging_electric_energy_joules_total", "Measured cumulative charging electric energy", deviceLabels)
+		prefix+"charging_electric_energy_joules_total", "Measured cumulative charging electric energy", deviceObjectLabels)
 	operationMode := newPropertyMetricDescriptorWithValues(0xDA, "operationMode",
 		prefix+"operation_mode", "Operation mode setting", operationModeValues)
 	powerSystemInterconnectionStatus := newPropertyMetricDescriptorWithValues(0xDB, "powerSystemInterconnectionStatus",
@@ -124,15 +124,15 @@ func NewStorageBatteryCollector(
 	minimumAndMaximumDischargingCurrentAtIndependent := newPropertyMetricDescriptor(0xDF, "minimumAndMaximumDischargingCurrentAtIndependent", "amperes", gaugeReading,
 		prefix+"minimum_and_maximum_discharging_current_at_independent_amperes", "Minimum/maximum discharging current (Independent)", boundsLabels)
 	remainingCapacity1 := newPropertyMetricDescriptor(0xE2, "remainingCapacity1", "joules", gaugeReading,
-		prefix+"remaining_capacity1_joules", "Remaining stored electricity 1", deviceLabels)
+		prefix+"remaining_capacity1_joules", "Remaining stored electricity 1", deviceObjectLabels)
 	remainingCapacity2 := newPropertyMetricDescriptor(0xE3, "remainingCapacity2", "coulombs", gaugeReading,
-		prefix+"remaining_capacity2_coulombs", "Remaining stored electricity 2", deviceLabels)
+		prefix+"remaining_capacity2_coulombs", "Remaining stored electricity 2", deviceObjectLabels)
 	remainingCapacity3 := newPropertyMetricDescriptor(0xE4, "remainingCapacity3", "ratio", gaugeReading,
-		prefix+"remaining_capacity3_ratio", "Remaining stored electricity 3", deviceLabels)
+		prefix+"remaining_capacity3_ratio", "Remaining stored electricity 3", deviceObjectLabels)
 	batteryHealthState := newPropertyMetricDescriptor(0xE5, "batteryHealthState", "ratio", gaugeReading,
-		prefix+"battery_health_state_ratio", "Battery state of health", deviceLabels)
+		prefix+"battery_health_state_ratio", "Battery state of health", deviceObjectLabels)
 	descs := []metricDescriptor{
-		chargeableEnergy, dischargeableEnergy, chargingEnergy, dischargingEnergy,
+		acChargeableElectricEnergy, acDischargeableElectricEnergy, acCumulativeChargingElectricEnergy, acCumulativeDischargingElectricEnergy,
 		acEffectiveChargingCapacity,
 		acEffectiveDischargingCapacity, acChargeableCapacity, acDischargeableCapacity, acChargeUpperLimit, acDischargeLowerLimit,
 		acTargetChargingElectricEnergy, acTargetDischargingElectricEnergy, chargingMethod, dischargingMethod, acRatedElectricEnergy,
@@ -143,17 +143,17 @@ func NewStorageBatteryCollector(
 		minimumAndMaximumChargingCurrentAtIndependent, minimumAndMaximumDischargingCurrentAtIndependent, remainingCapacity1, remainingCapacity2, remainingCapacity3,
 		batteryHealthState,
 	}
-	superClass := newSuperClassMetrics(deviceClassName)
+	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &StorageBatteryCollector{
-		collector: newCollector(interval, targets, descs, get,
-			func(device echonetlite.Device, reading *echonetlite.StorageBattery) []prometheus.Metric {
-				host, eoj := device.Host(), device.EOJ().String()
+		deviceObjectCollector: newDeviceObjectCollector(interval, targets, descs, get,
+			func(deviceObject echonetlite.DeviceObject, reading *echonetlite.StorageBattery) []prometheus.Metric {
+				host, eoj := deviceObject.Host(), deviceObject.EOJ().String()
 				metrics := []prometheus.Metric{
-					prometheus.MustNewConstMetric(chargeableEnergy.desc, prometheus.GaugeValue, float64(reading.ACChargeableElectricEnergy)*joulesPerWattHour, host, eoj),
-					prometheus.MustNewConstMetric(dischargeableEnergy.desc, prometheus.GaugeValue, float64(reading.ACDischargeableElectricEnergy)*joulesPerWattHour, host, eoj),
-					prometheus.MustNewConstMetric(chargingEnergy.desc, prometheus.CounterValue, float64(reading.ACCumulativeChargingElectricEnergy)*joulesPerWattHour, host, eoj),
-					prometheus.MustNewConstMetric(dischargingEnergy.desc, prometheus.CounterValue, float64(reading.ACCumulativeDischargingElectricEnergy)*joulesPerWattHour, host, eoj),
+					prometheus.MustNewConstMetric(acChargeableElectricEnergy.desc, prometheus.GaugeValue, float64(reading.ACChargeableElectricEnergy)*joulesPerWattHour, host, eoj),
+					prometheus.MustNewConstMetric(acDischargeableElectricEnergy.desc, prometheus.GaugeValue, float64(reading.ACDischargeableElectricEnergy)*joulesPerWattHour, host, eoj),
+					prometheus.MustNewConstMetric(acCumulativeChargingElectricEnergy.desc, prometheus.CounterValue, float64(reading.ACCumulativeChargingElectricEnergy)*joulesPerWattHour, host, eoj),
+					prometheus.MustNewConstMetric(acCumulativeDischargingElectricEnergy.desc, prometheus.CounterValue, float64(reading.ACCumulativeDischargingElectricEnergy)*joulesPerWattHour, host, eoj),
 				}
 
 				if value := reading.ACEffectiveChargingCapacity; value != nil {

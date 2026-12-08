@@ -51,12 +51,12 @@ func NewInstantaneousWaterHeaterClient(conn *Connection) *InstantaneousWaterHeat
 
 func (c *InstantaneousWaterHeaterClient) Get(ctx context.Context, host string, eoj EOJ) (*InstantaneousWaterHeater, error) {
 	read := propertyReader{conn: c.conn, host: host, eoj: eoj, minimumWait: 10 * time.Second}
-	supported, err := read.readableProperties(ctx)
+	supported, err := read.readGetPropertyMap(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	// AIF §3.1.4 allows these device properties to be read together.
+	// AIF §3.1.4 allows these device object properties to be read together.
 	values, err := read.group(ctx, []uint8{EPCHotWaterHeatingStatus, EPCBathWaterHeatingStatus},
 		supportedEPCs(supported, EPCAutomaticBathOperation))
 	if err != nil {
@@ -187,7 +187,7 @@ func (c *InstantaneousWaterHeaterClient) Get(ctx context.Context, host string, e
 	if edt := monitoringValues[0xDB]; len(edt) != 0 {
 		switch {
 		case len(edt) == 2 && edt[0] == 0xFF && edt[1] == 0xFF:
-			// The device reports unlimited remaining time.
+			// The device object reports unlimited remaining time.
 		case len(edt) == 2 && edt[0] <= 23 && edt[1] <= 59:
 			reading.RemainingAutomaticOperationTime = new(uint32(edt[0])*3600 + uint32(edt[1])*60)
 		default:

@@ -8,73 +8,73 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 )
 
-// PVPowerGenerationCollector collects and publishes metrics for its ECHONET Lite device class.
+// PVPowerGenerationCollector collects and publishes metrics for its ECHONET Lite class.
 type PVPowerGenerationCollector struct {
-	*collector
+	*deviceObjectCollector
 }
 
 // NewPVPowerGenerationCollector creates a PVPowerGenerationCollector.
 func NewPVPowerGenerationCollector(
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.PVPowerGeneration, error),
 	interval time.Duration,
-	targets []echonetlite.Device,
+	targets []echonetlite.DeviceObject,
 ) *PVPowerGenerationCollector {
-	power := newPropertyMetricDescriptor(
+	instantaneousElectricPowerGeneration := newPropertyMetricDescriptor(
 		echonetlite.EPCInstantaneousElectricPowerGeneration,
 		"instantaneousElectricPowerGeneration", "watts", instantaneousReading,
 		"echonetlite_pv_power_generation_electric_power_generation_watts",
 		"Measured instantaneous amount of electricity generated",
-		deviceLabels,
+		deviceObjectLabels,
 	)
-	energy := newPropertyMetricDescriptor(
+	cumulativeElectricEnergyOfGeneration := newPropertyMetricDescriptor(
 		echonetlite.EPCCumulativeElectricEnergyOfGeneration,
 		"cumulativeElectricEnergyOfGeneration", "joules", cumulativeReading,
 		"echonetlite_pv_power_generation_electric_energy_of_generation_joules_total",
 		"Measured cumulative amount of electric energy generated",
-		deviceLabels,
+		deviceObjectLabels,
 	)
-	const deviceClassName = "pv_power_generation"
-	prefix := "echonetlite_" + deviceClassName + "_"
+	const classShortName = "pv_power_generation"
+	prefix := "echonetlite_" + classShortName + "_"
 	outputPowerControl1 := newPropertyMetricDescriptor(0xA0, "outputPowerControl1", "ratio", gaugeReading,
-		prefix+"output_power_control1_ratio", "Output power control setting 1", deviceLabels)
+		prefix+"output_power_control1_ratio", "Output power control setting 1", deviceObjectLabels)
 	outputPowerControl2 := newPropertyMetricDescriptor(0xA1, "outputPowerControl2", "watts", gaugeReading,
-		prefix+"output_power_control2_watts", "Output power control setting 2", deviceLabels)
+		prefix+"output_power_control2_watts", "Output power control setting 2", deviceObjectLabels)
 	upperLimitClip := newPropertyMetricDescriptor(0xB4, "upperLimitClip", "watts", gaugeReading,
-		prefix+"upper_limit_clip_watts", "Upper limit clip setting value", deviceLabels)
+		prefix+"upper_limit_clip_watts", "Upper limit clip setting value", deviceObjectLabels)
 	approvedCapacity := newPropertyMetricDescriptor(0xC3, "approvedCapacity", "watts", gaugeReading,
-		prefix+"approved_capacity_watts", "Capacity approved by equipment", deviceLabels)
+		prefix+"approved_capacity_watts", "Capacity approved by equipment", deviceObjectLabels)
 	powerSystemInterconnectionStatus := newPropertyMetricDescriptorWithValues(0xD0, "powerSystemInterconnectionStatus",
 		prefix+"power_system_interconnection_status", "System-interconnected type", `{"0":"System-interconnected type (reverse power flow acceptable)","1":"Independent type","2":"System-interconnected type (reverse power flow not acceptable)","3":"Unknown"}`)
 	outputPowerRestraintStatus := newPropertyMetricDescriptorWithValues(0xD1, "outputPowerRestraintStatus",
 		prefix+"output_power_restraint_status", "Output power restraint status", `{"65":"Ongoing restraint (output power control)","66":"Ongoing restraint (except output power control)","67":"Ongoing restraint (reason for restraint is unknown)","68":"Not restraining","69":"Unknown"}`)
 	cumulativeElectricEnergySold := newPropertyMetricDescriptor(0xE3, "cumulativeElectricEnergySold", "joules", cumulativeReading,
-		prefix+"electric_energy_sold_joules_total", "Measured cumulative amount of electric energy sold", deviceLabels)
+		prefix+"electric_energy_sold_joules_total", "Measured cumulative amount of electric energy sold", deviceObjectLabels)
 	powerGenerationOutputLimit1 := newPropertyMetricDescriptor(0xE5, "powerGenerationOutputLimit1", "ratio", gaugeReading,
-		prefix+"power_generation_output_limit1_ratio", "Power generation output limit setting 1", deviceLabels)
+		prefix+"power_generation_output_limit1_ratio", "Power generation output limit setting 1", deviceObjectLabels)
 	powerGenerationOutputLimit2 := newPropertyMetricDescriptor(0xE6, "powerGenerationOutputLimit2", "watts", gaugeReading,
-		prefix+"power_generation_output_limit2_watts", "Power generation output limit setting 2", deviceLabels)
+		prefix+"power_generation_output_limit2_watts", "Power generation output limit setting 2", deviceObjectLabels)
 	limitElectricEnergySold := newPropertyMetricDescriptor(0xE7, "limitElectricEnergySold", "watts", gaugeReading,
-		prefix+"limit_electric_energy_sold_watts", "Limit setting for the amount of electricity sold", deviceLabels)
+		prefix+"limit_electric_energy_sold_watts", "Limit setting for the amount of electricity sold", deviceObjectLabels)
 	ratedElectricPowerOfgeneration := newPropertyMetricDescriptor(0xE8, "ratedElectricPowerOfgeneration", "watts", gaugeReading,
-		prefix+"rated_electric_power_ofgeneration_watts", "Rated power generation output (System-interconnected)", deviceLabels)
+		prefix+"rated_electric_power_ofgeneration_watts", "Rated power generation output (System-interconnected)", deviceObjectLabels)
 	ratedElectricPowerOfgenerationIndependent := newPropertyMetricDescriptor(0xE9, "ratedElectricPowerOfgenerationIndependent", "watts", gaugeReading,
-		prefix+"rated_electric_power_ofgeneration_independent_watts", "Rated power generation output (Independent)", deviceLabels)
+		prefix+"rated_electric_power_ofgeneration_independent_watts", "Rated power generation output (Independent)", deviceObjectLabels)
 	descs := []metricDescriptor{
-		power, energy,
+		instantaneousElectricPowerGeneration, cumulativeElectricEnergyOfGeneration,
 		outputPowerControl1,
 		outputPowerControl2, upperLimitClip, approvedCapacity, powerSystemInterconnectionStatus, outputPowerRestraintStatus,
 		cumulativeElectricEnergySold, powerGenerationOutputLimit1, powerGenerationOutputLimit2, limitElectricEnergySold, ratedElectricPowerOfgeneration,
 		ratedElectricPowerOfgenerationIndependent,
 	}
-	superClass := newSuperClassMetrics(deviceClassName)
+	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &PVPowerGenerationCollector{
-		collector: newCollector(interval, targets, descs, get,
-			func(device echonetlite.Device, reading *echonetlite.PVPowerGeneration) []prometheus.Metric {
-				host, eoj := device.Host(), device.EOJ().String()
+		deviceObjectCollector: newDeviceObjectCollector(interval, targets, descs, get,
+			func(deviceObject echonetlite.DeviceObject, reading *echonetlite.PVPowerGeneration) []prometheus.Metric {
+				host, eoj := deviceObject.Host(), deviceObject.EOJ().String()
 				metrics := []prometheus.Metric{
-					prometheus.MustNewConstMetric(power.desc, prometheus.GaugeValue, float64(reading.InstantaneousElectricPowerGeneration), host, eoj),
-					prometheus.MustNewConstMetric(energy.desc, prometheus.CounterValue, float64(reading.CumulativeElectricEnergyOfGeneration)*joulesPerWattHour, host, eoj),
+					prometheus.MustNewConstMetric(instantaneousElectricPowerGeneration.desc, prometheus.GaugeValue, float64(reading.InstantaneousElectricPowerGeneration), host, eoj),
+					prometheus.MustNewConstMetric(cumulativeElectricEnergyOfGeneration.desc, prometheus.CounterValue, float64(reading.CumulativeElectricEnergyOfGeneration)*joulesPerWattHour, host, eoj),
 				}
 
 				if value := reading.OutputPowerControl1; value != nil {

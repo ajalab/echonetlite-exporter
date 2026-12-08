@@ -40,7 +40,7 @@ func TestScanDiscoversNodesFromValidResponses(t *testing.T) {
 		}}
 		ctx, cancel := context.WithTimeout(t.Context(), time.Second)
 		defer cancel()
-		got, err := NewNodeProfileClient(conn).Scan(ctx)
+		got, err := NewNodeScanner(conn).Scan(ctx)
 		want := []Node{{
 			Host: "192.0.2.10",
 			NodeProfile: NodeProfile{

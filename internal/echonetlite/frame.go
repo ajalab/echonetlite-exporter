@@ -29,10 +29,10 @@ func (f *Frame) Serialize() []byte {
 	buf.WriteByte(f.ESV)
 	buf.WriteByte(uint8(len(f.Properties)))
 
-	for _, p := range f.Properties {
-		buf.WriteByte(p.EPC)
-		buf.WriteByte(uint8(len(p.EDT)))
-		buf.Write(p.EDT)
+	for _, property := range f.Properties {
+		buf.WriteByte(property.EPC)
+		buf.WriteByte(uint8(len(property.EDT)))
+		buf.Write(property.EDT)
 	}
 	return buf.Bytes()
 }

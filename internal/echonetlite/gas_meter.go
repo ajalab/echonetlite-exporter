@@ -34,7 +34,7 @@ func (c *GasMeterClient) Get(ctx context.Context, host string, eoj EOJ) (*GasMet
 	}
 	reading := &GasMeter{CumulativeGasConsumption: consumption}
 
-	supported, err := read.readableProperties(ctx)
+	supported, err := read.readGetPropertyMap(ctx)
 	if err != nil {
 		return nil, err
 	}

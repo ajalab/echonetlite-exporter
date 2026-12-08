@@ -43,7 +43,7 @@ type DRElectricEnergyMeter struct {
 
 func (c *DRElectricEnergyMeterClient) Get(ctx context.Context, host string, eoj EOJ) (*DRElectricEnergyMeter, error) {
 	read := propertyReader{conn: c.conn, host: host, eoj: eoj, minimumWait: 20 * time.Second}
-	supported, err := read.readableProperties(ctx)
+	supported, err := read.readGetPropertyMap(ctx)
 	if err != nil {
 		return nil, err
 	}

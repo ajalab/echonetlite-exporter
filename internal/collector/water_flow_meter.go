@@ -8,43 +8,43 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 )
 
-// WaterFlowMeterCollector collects and publishes metrics for its ECHONET Lite device class.
+// WaterFlowMeterCollector collects and publishes metrics for its ECHONET Lite class.
 type WaterFlowMeterCollector struct {
-	*collector
+	*deviceObjectCollector
 }
 
 // NewWaterFlowMeterCollector creates a WaterFlowMeterCollector.
 func NewWaterFlowMeterCollector(
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.WaterFlowMeter, error),
 	interval time.Duration,
-	targets []echonetlite.Device,
+	targets []echonetlite.DeviceObject,
 ) *WaterFlowMeterCollector {
-	flow := newPropertyMetricDescriptor(
+	cumulativeFlowingWater := newPropertyMetricDescriptor(
 		echonetlite.EPCCumulativeFlowingWater,
 		"cumulativeFlowingWater", "cubic_meters", cumulativeReading,
 		"echonetlite_water_flow_meter_flowing_water_cubic_meters_total",
 		"Measured cumulative amount of flowing water",
-		deviceLabels,
+		deviceObjectLabels,
 	)
-	const deviceClassName = "water_flow_meter"
-	prefix := "echonetlite_" + deviceClassName + "_"
+	const classShortName = "water_flow_meter"
+	prefix := "echonetlite_" + classShortName + "_"
 	abnormalDetection := newPropertyMetricDescriptorWithValues(0xE3, "abnormalDetection",
 		prefix+"abnormal_detection", "Detection of abnormal value in metering data", `{"65":"Detected","66":"Not detected"}`)
 	securityDataInformation := newPropertyMetricDescriptor(0xE4, "securityDataInformation", "", gaugeReading,
-		prefix+"security_data_information", "Security data information", deviceLabels)
+		prefix+"security_data_information", "Security data information", deviceObjectLabels)
 	descs := []metricDescriptor{
-		flow,
+		cumulativeFlowingWater,
 		abnormalDetection,
 		securityDataInformation,
 	}
-	superClass := newSuperClassMetrics(deviceClassName)
+	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &WaterFlowMeterCollector{
-		collector: newCollector(interval, targets, descs, get,
-			func(device echonetlite.Device, reading *echonetlite.WaterFlowMeter) []prometheus.Metric {
-				host, eoj := device.Host(), device.EOJ().String()
+		deviceObjectCollector: newDeviceObjectCollector(interval, targets, descs, get,
+			func(deviceObject echonetlite.DeviceObject, reading *echonetlite.WaterFlowMeter) []prometheus.Metric {
+				host, eoj := deviceObject.Host(), deviceObject.EOJ().String()
 				metrics := []prometheus.Metric{
-					prometheus.MustNewConstMetric(flow.desc, prometheus.CounterValue, float64(reading.CumulativeFlowingWater)*reading.UnitForCumulativeFlowingWater, host, eoj),
+					prometheus.MustNewConstMetric(cumulativeFlowingWater.desc, prometheus.CounterValue, float64(reading.CumulativeFlowingWater)*reading.UnitForCumulativeFlowingWater, host, eoj),
 				}
 
 				if value := reading.AbnormalDetection; value != nil {

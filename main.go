@@ -23,23 +23,23 @@ var (
 	webListenAddr         = flag.String("web.listenAddr", ":9200", "Address to listen on for HTTP requests")
 	netMulticastInterface = flag.String("net.multicastInterface", "", "Network interface for UDP multicast")
 	discoveryScanDuration = flag.Duration("discovery.scanDuration", 10*time.Second, "Duration for scanning ECHONET Lite nodes")
-	collectorInterval     = flag.Duration("collector.interval", 15*time.Second, "Interval for collecting metrics from ECHONET Lite devices")
-	responseWait          = flag.Duration("collector.timeout", 10*time.Second, "Response wait per ECHONET Lite Get request, subject to the device AIF minimum")
+	collectorInterval     = flag.Duration("collector.interval", 15*time.Second, "Interval for collecting metrics from ECHONET Lite device objects")
+	responseWait          = flag.Duration("collector.timeout", 10*time.Second, "Response wait per ECHONET Lite Get request, subject to the applicable AIF minimum")
 )
 
-type deviceCollector interface {
+type startCollector interface {
 	prometheus.Collector
 	Start(context.Context)
 }
 
 type Exporter struct {
-	collectors []deviceCollector
+	collectors []startCollector
 }
 
-func NewExporter(conn *echonetlite.Connection, targets map[uint16][]echonetlite.Device) *Exporter {
+func NewExporter(conn *echonetlite.Connection, targets map[uint16][]echonetlite.DeviceObject) *Exporter {
 	interval := *collectorInterval
 	return &Exporter{
-		collectors: []deviceCollector{
+		collectors: []startCollector{
 			collector.NewPowerDistributionBoardMeteringCollector(
 				echonetlite.NewPowerDistributionBoardMeteringClient(conn).Get,
 				interval, targets[echonetlite.ClassPowerDistributionBoardMetering],
@@ -84,7 +84,7 @@ func NewExporter(conn *echonetlite.Connection, targets map[uint16][]echonetlite.
 	}
 }
 
-func (e *Exporter) RegisterMetrics() {
+func (e *Exporter) RegisterCollectors() {
 	for _, c := range e.collectors {
 		prometheus.MustRegister(c)
 	}
@@ -96,24 +96,24 @@ func (e *Exporter) Start(ctx context.Context) {
 	}
 }
 
-func scanTargets(ctx context.Context, conn *echonetlite.Connection) (map[uint16][]echonetlite.Device, error) {
+func scanTargets(ctx context.Context, conn *echonetlite.Connection) (map[uint16][]echonetlite.DeviceObject, error) {
 	reqCtx, cancel := context.WithTimeout(ctx, *discoveryScanDuration)
 	defer cancel()
 
-	nodeProfileClient := echonetlite.NewNodeProfileClient(conn)
+	nodeScanner := echonetlite.NewNodeScanner(conn)
 
 	slog.Info("scanning ECHONET Lite nodes")
-	nodes, err := nodeProfileClient.Scan(reqCtx)
+	nodes, err := nodeScanner.Scan(reqCtx)
 	if err != nil {
 		return nil, err
 	}
 	slog.Info(fmt.Sprintf("scanned %d ECHONET Lite nodes", len(nodes)))
 
-	targets := make(map[uint16][]echonetlite.Device)
+	targets := make(map[uint16][]echonetlite.DeviceObject)
 	for _, node := range nodes {
 		for _, eoj := range node.NodeProfile.SelfNodeInstanceListS {
 			class := eoj.Class()
-			targets[class] = append(targets[class], echonetlite.NewDevice(node.Host, eoj))
+			targets[class] = append(targets[class], echonetlite.NewDeviceObject(node.Host, eoj))
 		}
 	}
 	return targets, nil
@@ -149,7 +149,7 @@ func main() {
 	}
 
 	exporter := NewExporter(conn, targets)
-	exporter.RegisterMetrics()
+	exporter.RegisterCollectors()
 	exporter.Start(ctx)
 
 	sigCh := make(chan os.Signal, 1)

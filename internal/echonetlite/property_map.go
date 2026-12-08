@@ -7,7 +7,7 @@ import (
 
 const epcGetPropertyMap = 0x9F
 
-func (r propertyReader) readableProperties(ctx context.Context) ([256]bool, error) {
+func (r propertyReader) readGetPropertyMap(ctx context.Context) ([256]bool, error) {
 	values, err := r.required(ctx, epcGetPropertyMap)
 	if err != nil {
 		return [256]bool{}, err

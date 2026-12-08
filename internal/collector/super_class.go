@@ -25,14 +25,14 @@ const (
 	deviceInfoMetricName = commonDevicePrefix + "info"
 )
 
-func newSuperClassMetrics(deviceClassName string) superClassMetrics {
+func newSuperClassMetrics(classShortName string) superClassMetrics {
 	// The class label gives each collector its own descriptor in the metric family.
-	classLabel := prometheus.Labels{"device_class": deviceClassName}
+	classLabel := prometheus.Labels{"class": classShortName}
 	property := func(epc uint8, shortName, unit string, reading metricReading, name, help string) metricDescriptor {
-		return buildMetricDescriptor(epc, shortName, unit, reading, commonDevicePrefix+name, help, "", deviceLabels, classLabel)
+		return buildMetricDescriptor(epc, shortName, unit, reading, commonDevicePrefix+name, help, "", deviceObjectLabels, classLabel)
 	}
 	state := func(epc uint8, shortName, name, help, values string) metricDescriptor {
-		return buildMetricDescriptor(epc, shortName, "", gaugeReading, commonDevicePrefix+name, help, values, deviceLabels, classLabel)
+		return buildMetricDescriptor(epc, shortName, "", gaugeReading, commonDevicePrefix+name, help, values, deviceObjectLabels, classLabel)
 	}
 	return superClassMetrics{
 		info: metricDescriptor{

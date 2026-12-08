@@ -44,30 +44,30 @@ func (r propertyReader) required(ctx context.Context, epcs ...uint8) (map[uint8]
 // group enforces the caller's required EPCs. The Get property map can select
 // additional EPCs whose values may be absent in a Get_SNA response.
 func (r propertyReader) group(ctx context.Context, required, optional []uint8) (map[uint8][]byte, error) {
-	values, err := r.get(ctx, slices.Concat(required, optional))
+	edtByEPC, err := r.get(ctx, slices.Concat(required, optional))
 	if err != nil {
 		return nil, err
 	}
 	for _, epc := range required {
-		if len(values[epc]) == 0 {
+		if len(edtByEPC[epc]) == 0 {
 			return nil, fmt.Errorf("missing required EPC 0x%02X", epc)
 		}
 	}
-	return values, nil
+	return edtByEPC, nil
 }
 
 // optionalIndividually reads the optional EPCs selected by the caller, one per request.
 // Get_SNA without an EDT leaves that property absent.
 func (r propertyReader) optionalIndividually(ctx context.Context, epcs []uint8) (map[uint8][]byte, error) {
-	values := make(map[uint8][]byte, len(epcs))
+	edtByEPC := make(map[uint8][]byte, len(epcs))
 	for _, epc := range epcs {
 		reply, err := r.get(ctx, []uint8{epc})
 		if err != nil {
 			return nil, fmt.Errorf("read EPC 0x%02X: %w", epc, err)
 		}
-		values[epc] = reply[epc]
+		edtByEPC[epc] = reply[epc]
 	}
-	return values, nil
+	return edtByEPC, nil
 }
 
 func (r propertyReader) get(ctx context.Context, epcs []uint8) (map[uint8][]byte, error) {
@@ -76,7 +76,7 @@ func (r propertyReader) get(ctx context.Context, epcs []uint8) (map[uint8][]byte
 	if err != nil {
 		return nil, err
 	}
-	return getResponseValues(req, res)
+	return getResponseEDTByEPC(req, res)
 }
 
 func newGetRequest(eoj EOJ, epcs []uint8) Frame {
@@ -87,38 +87,38 @@ func newGetRequest(eoj EOJ, epcs []uint8) Frame {
 	return req
 }
 
-func getResponseValues(req Frame, res *Frame) (map[uint8][]byte, error) {
+func getResponseEDTByEPC(req Frame, res *Frame) (map[uint8][]byte, error) {
 	if res.SEOJ != req.DEOJ || res.DEOJ != req.SEOJ || (res.ESV != esvGetRes && res.ESV != esvGetSNA) {
 		return nil, fmt.Errorf("unexpected Get response from %s to %s with ESV 0x%02X", res.SEOJ, res.DEOJ, res.ESV)
 	}
 
-	values := make(map[uint8][]byte, len(res.Properties))
+	edtByEPC := make(map[uint8][]byte, len(res.Properties))
 	shortSNA := res.ESV == esvGetSNA && len(res.Properties) < len(req.Properties)
 	unavailable := shortSNA
-	for i, prop := range res.Properties {
-		if !slices.ContainsFunc(req.Properties, func(request Property) bool { return request.EPC == prop.EPC }) {
-			return nil, fmt.Errorf("unexpected EPC 0x%02X", prop.EPC)
+	for i, property := range res.Properties {
+		if !slices.ContainsFunc(req.Properties, func(request Property) bool { return request.EPC == property.EPC }) {
+			return nil, fmt.Errorf("unexpected EPC 0x%02X", property.EPC)
 		}
-		if _, exists := values[prop.EPC]; exists {
-			return nil, fmt.Errorf("duplicate EPC 0x%02X", prop.EPC)
+		if _, exists := edtByEPC[property.EPC]; exists {
+			return nil, fmt.Errorf("duplicate EPC 0x%02X", property.EPC)
 		}
 		// §4.2.3.3 permits a prefix when a Get_SNA cannot fit or process the full response.
-		if shortSNA && prop.EPC != req.Properties[i].EPC {
-			return nil, fmt.Errorf("EPC 0x%02X out of order in short Get_SNA", prop.EPC)
+		if shortSNA && property.EPC != req.Properties[i].EPC {
+			return nil, fmt.Errorf("EPC 0x%02X out of order in short Get_SNA", property.EPC)
 		}
-		if len(prop.EDT) == 0 {
+		if len(property.EDT) == 0 {
 			if res.ESV == esvGetRes {
-				return nil, fmt.Errorf("empty Get_Res EDT for EPC 0x%02X", prop.EPC)
+				return nil, fmt.Errorf("empty Get_Res EDT for EPC 0x%02X", property.EPC)
 			}
 			unavailable = true
 		}
-		values[prop.EPC] = prop.EDT
+		edtByEPC[property.EPC] = property.EDT
 	}
-	if res.ESV == esvGetRes && len(values) != len(req.Properties) {
-		return nil, fmt.Errorf("unexpected property count: got %d, want %d", len(values), len(req.Properties))
+	if res.ESV == esvGetRes && len(edtByEPC) != len(req.Properties) {
+		return nil, fmt.Errorf("unexpected property count: got %d, want %d", len(edtByEPC), len(req.Properties))
 	}
 	if res.ESV == esvGetSNA && !unavailable {
 		return nil, fmt.Errorf("Get_SNA response contains all requested values")
 	}
-	return values, nil
+	return edtByEPC, nil
 }
