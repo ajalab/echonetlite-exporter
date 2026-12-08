@@ -2,7 +2,6 @@ package collector
 
 import (
 	"context"
-	"time"
 
 	"github.com/ajalab/echonetlite-exporter/internal/echonetlite"
 	"github.com/prometheus/client_golang/prometheus"
@@ -16,7 +15,6 @@ type WattHourMeterCollector struct {
 // NewWattHourMeterCollector creates a WattHourMeterCollector.
 func NewWattHourMeterCollector(
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.WattHourMeter, error),
-	interval time.Duration,
 	deviceInstances []echonetlite.Instance,
 ) *WattHourMeterCollector {
 	cumulativeElectricEnergy := newPropertyMetricDescriptor(
@@ -30,7 +28,7 @@ func NewWattHourMeterCollector(
 	superClass := newSuperClassMetrics("watt_hour_meter")
 	descs = append(descs, superClass.descriptors()...)
 	return &WattHourMeterCollector{
-		instanceCollector: newInstanceCollector(interval, deviceInstances, descs, get,
+		instanceCollector: newInstanceCollector(deviceInstances, descs, get,
 			func(deviceInstance echonetlite.Instance, reading *echonetlite.WattHourMeter) []prometheus.Metric {
 				host, eoj := deviceInstance.Host(), deviceInstance.EOJ().String()
 				metrics := []prometheus.Metric{

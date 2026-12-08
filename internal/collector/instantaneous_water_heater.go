@@ -2,7 +2,6 @@ package collector
 
 import (
 	"context"
-	"time"
 
 	"github.com/ajalab/echonetlite-exporter/internal/echonetlite"
 	"github.com/prometheus/client_golang/prometheus"
@@ -16,7 +15,6 @@ type InstantaneousWaterHeaterCollector struct {
 // NewInstantaneousWaterHeaterCollector creates a InstantaneousWaterHeaterCollector.
 func NewInstantaneousWaterHeaterCollector(
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.InstantaneousWaterHeater, error),
-	interval time.Duration,
 	deviceInstances []echonetlite.Instance,
 ) *InstantaneousWaterHeaterCollector {
 	hotWaterHeatingStatus := newPropertyMetricDescriptorWithValues(
@@ -102,7 +100,7 @@ func NewInstantaneousWaterHeaterCollector(
 	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &InstantaneousWaterHeaterCollector{
-		instanceCollector: newInstanceCollector(interval, deviceInstances, descs, get,
+		instanceCollector: newInstanceCollector(deviceInstances, descs, get,
 			func(deviceInstance echonetlite.Instance, reading *echonetlite.InstantaneousWaterHeater) []prometheus.Metric {
 				// TODO: Migrate these legacy 0/1 state metrics to ECHONET Lite numeric codes.
 				host, eoj := deviceInstance.Host(), deviceInstance.EOJ().String()

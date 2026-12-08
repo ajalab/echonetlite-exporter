@@ -2,7 +2,6 @@ package collector
 
 import (
 	"context"
-	"time"
 
 	"github.com/ajalab/echonetlite-exporter/internal/echonetlite"
 	"github.com/prometheus/client_golang/prometheus"
@@ -16,7 +15,6 @@ type PVPowerGenerationCollector struct {
 // NewPVPowerGenerationCollector creates a PVPowerGenerationCollector.
 func NewPVPowerGenerationCollector(
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.PVPowerGeneration, error),
-	interval time.Duration,
 	deviceInstances []echonetlite.Instance,
 ) *PVPowerGenerationCollector {
 	instantaneousElectricPowerGeneration := newPropertyMetricDescriptor(
@@ -69,7 +67,7 @@ func NewPVPowerGenerationCollector(
 	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &PVPowerGenerationCollector{
-		instanceCollector: newInstanceCollector(interval, deviceInstances, descs, get,
+		instanceCollector: newInstanceCollector(deviceInstances, descs, get,
 			func(deviceInstance echonetlite.Instance, reading *echonetlite.PVPowerGeneration) []prometheus.Metric {
 				host, eoj := deviceInstance.Host(), deviceInstance.EOJ().String()
 				metrics := []prometheus.Metric{

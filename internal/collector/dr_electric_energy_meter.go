@@ -2,7 +2,6 @@ package collector
 
 import (
 	"context"
-	"time"
 
 	"github.com/ajalab/echonetlite-exporter/internal/echonetlite"
 	"github.com/prometheus/client_golang/prometheus"
@@ -16,7 +15,6 @@ type DRElectricEnergyMeterCollector struct {
 // NewDRElectricEnergyMeterCollector creates a DRElectricEnergyMeterCollector.
 func NewDRElectricEnergyMeterCollector(
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.DRElectricEnergyMeter, error),
-	interval time.Duration,
 	deviceInstances []echonetlite.Instance,
 ) *DRElectricEnergyMeterCollector {
 	acInstantaneousElectricPower := newPropertyMetricDescriptor(
@@ -65,7 +63,7 @@ func NewDRElectricEnergyMeterCollector(
 	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &DRElectricEnergyMeterCollector{
-		instanceCollector: newInstanceCollector(interval, deviceInstances, descs, get,
+		instanceCollector: newInstanceCollector(deviceInstances, descs, get,
 			func(deviceInstance echonetlite.Instance, reading *echonetlite.DRElectricEnergyMeter) []prometheus.Metric {
 				host, eoj := deviceInstance.Host(), deviceInstance.EOJ().String()
 				scale := reading.CumulativeAmountsOfElectricEnergyUnit * joulesPerKilowattHour

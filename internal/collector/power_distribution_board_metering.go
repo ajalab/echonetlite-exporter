@@ -3,7 +3,6 @@ package collector
 import (
 	"context"
 	"strconv"
-	"time"
 
 	"github.com/ajalab/echonetlite-exporter/internal/echonetlite"
 	"github.com/prometheus/client_golang/prometheus"
@@ -17,7 +16,6 @@ type PowerDistributionBoardMeteringCollector struct {
 // NewPowerDistributionBoardMeteringCollector creates a PowerDistributionBoardMeteringCollector.
 func NewPowerDistributionBoardMeteringCollector(
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.PowerDistributionBoardMetering, error),
-	interval time.Duration,
 	deviceInstances []echonetlite.Instance,
 ) *PowerDistributionBoardMeteringCollector {
 	labels := []string{"host", "eoj", "channel"}
@@ -87,7 +85,7 @@ func NewPowerDistributionBoardMeteringCollector(
 	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &PowerDistributionBoardMeteringCollector{
-		instanceCollector: newInstanceCollector(interval, deviceInstances, descs, get,
+		instanceCollector: newInstanceCollector(deviceInstances, descs, get,
 			func(deviceInstance echonetlite.Instance, reading *echonetlite.PowerDistributionBoardMetering) []prometheus.Metric {
 				host, eoj := deviceInstance.Host(), deviceInstance.EOJ().String()
 				var metrics []prometheus.Metric

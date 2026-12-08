@@ -4,30 +4,23 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"sync"
-	"time"
 
 	"github.com/ajalab/echonetlite-exporter/internal/echonetlite"
 	"github.com/prometheus/client_golang/prometheus"
 )
 
-// instanceCollector polls the supplied instances of one device object class.
-// It publishes the last successful metrics for each instance.
+// instanceCollector collects metrics for the instances of one device object class.
 type instanceCollector struct {
-	interval  time.Duration
 	instances []echonetlite.Instance
 	descs     []metricDescriptor
 	read      func(context.Context, echonetlite.Instance) ([]prometheus.Metric, error)
 
 	successDescs map[echonetlite.Instance]*prometheus.Desc
-
-	mu      sync.RWMutex
-	metrics map[echonetlite.Instance]instanceMetrics
 }
 
-type instanceMetrics struct {
-	values  []prometheus.Metric
-	success prometheus.Metric
+type scrapeCollector struct {
+	*instanceCollector
+	ctx context.Context
 }
 
 type metricReading int
@@ -81,7 +74,6 @@ const (
 )
 
 func newInstanceCollector[T any](
-	interval time.Duration,
 	instances []echonetlite.Instance,
 	descs []metricDescriptor,
 	get func(context.Context, string, echonetlite.EOJ) (*T, error),
@@ -97,7 +89,6 @@ func newInstanceCollector[T any](
 		)
 	}
 	return &instanceCollector{
-		interval:     interval,
 		instances:    instances,
 		descs:        descs,
 		successDescs: successDescs,
@@ -108,27 +99,14 @@ func newInstanceCollector[T any](
 			}
 			return toMetrics(instance, reading), nil
 		},
-		metrics: make(map[echonetlite.Instance]instanceMetrics),
 	}
 }
 
-func (c *instanceCollector) Start(ctx context.Context) {
-	go c.run(ctx)
-}
-
-func (c *instanceCollector) run(ctx context.Context) {
-	ticker := time.NewTicker(c.interval)
-	defer ticker.Stop()
-
-	c.poll(ctx)
-	for {
-		select {
-		case <-ticker.C:
-			c.poll(ctx)
-		case <-ctx.Done():
-			return
-		}
-	}
+// ForScrape builds a collector for one HTTP request. Prometheus calls Collect
+// with only a metrics channel, so the wrapper carries the request context
+// used to cancel device reads when the scrape is canceled.
+func (c *instanceCollector) ForScrape(ctx context.Context) prometheus.Collector {
+	return scrapeCollector{instanceCollector: c, ctx: ctx}
 }
 
 func (c *instanceCollector) Describe(ch chan<- *prometheus.Desc) {
@@ -140,39 +118,22 @@ func (c *instanceCollector) Describe(ch chan<- *prometheus.Desc) {
 	}
 }
 
-func (c *instanceCollector) Collect(ch chan<- prometheus.Metric) {
-	c.mu.RLock()
-	var metrics []prometheus.Metric
-	for _, samples := range c.metrics {
-		metrics = append(metrics, samples.success)
-		metrics = append(metrics, samples.values...)
-	}
-	c.mu.RUnlock()
-
-	for _, metric := range metrics {
-		ch <- metric
-	}
-}
-
-func (c *instanceCollector) poll(ctx context.Context) {
+func (c scrapeCollector) Collect(ch chan<- prometheus.Metric) {
 	for _, instance := range c.instances {
-		if ctx.Err() != nil {
+		if c.ctx.Err() != nil {
 			return
 		}
-		metrics, err := c.read(ctx, instance)
-		if ctx.Err() != nil {
+		metrics, err := c.read(c.ctx, instance)
+		if c.ctx.Err() != nil {
 			return
 		}
-		c.mu.Lock()
-		state := c.metrics[instance]
-		if err == nil {
-			state.values = metrics
-		}
-		state.success = prometheus.MustNewConstMetric(c.successDescs[instance], prometheus.GaugeValue, boolValue(err == nil))
-		c.metrics[instance] = state
-		c.mu.Unlock()
+		ch <- prometheus.MustNewConstMetric(c.successDescs[instance], prometheus.GaugeValue, boolValue(err == nil))
 		if err != nil {
 			slog.Warn("failed to collect stats", "host", instance.Host(), "eoj", instance.EOJ().String(), "err", err)
+			continue
+		}
+		for _, metric := range metrics {
+			ch <- metric
 		}
 	}
 }

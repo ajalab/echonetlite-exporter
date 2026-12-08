@@ -2,7 +2,6 @@ package collector
 
 import (
 	"context"
-	"time"
 
 	"github.com/ajalab/echonetlite-exporter/internal/echonetlite"
 	"github.com/prometheus/client_golang/prometheus"
@@ -16,7 +15,6 @@ type GasMeterCollector struct {
 // NewGasMeterCollector creates a GasMeterCollector.
 func NewGasMeterCollector(
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.GasMeter, error),
-	interval time.Duration,
 	deviceInstances []echonetlite.Instance,
 ) *GasMeterCollector {
 	cumulativeGasConsumption := newPropertyMetricDescriptor(
@@ -30,7 +28,7 @@ func NewGasMeterCollector(
 	superClass := newSuperClassMetrics("gas_meter")
 	descs = append(descs, superClass.descriptors()...)
 	return &GasMeterCollector{
-		instanceCollector: newInstanceCollector(interval, deviceInstances, descs, get,
+		instanceCollector: newInstanceCollector(deviceInstances, descs, get,
 			func(deviceInstance echonetlite.Instance, reading *echonetlite.GasMeter) []prometheus.Metric {
 				host, eoj := deviceInstance.Host(), deviceInstance.EOJ().String()
 				metrics := []prometheus.Metric{

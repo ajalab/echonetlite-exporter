@@ -2,7 +2,6 @@ package collector
 
 import (
 	"context"
-	"time"
 
 	"github.com/ajalab/echonetlite-exporter/internal/echonetlite"
 	"github.com/prometheus/client_golang/prometheus"
@@ -16,7 +15,6 @@ type StorageBatteryCollector struct {
 // NewStorageBatteryCollector creates a StorageBatteryCollector.
 func NewStorageBatteryCollector(
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.StorageBattery, error),
-	interval time.Duration,
 	deviceInstances []echonetlite.Instance,
 ) *StorageBatteryCollector {
 	acChargeableElectricEnergy := newPropertyMetricDescriptor(
@@ -146,7 +144,7 @@ func NewStorageBatteryCollector(
 	superClass := newSuperClassMetrics(classShortName)
 	descs = append(descs, superClass.descriptors()...)
 	return &StorageBatteryCollector{
-		instanceCollector: newInstanceCollector(interval, deviceInstances, descs, get,
+		instanceCollector: newInstanceCollector(deviceInstances, descs, get,
 			func(deviceInstance echonetlite.Instance, reading *echonetlite.StorageBattery) []prometheus.Metric {
 				host, eoj := deviceInstance.Host(), deviceInstance.EOJ().String()
 				metrics := []prometheus.Metric{
