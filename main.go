@@ -23,80 +23,63 @@ var (
 	webListenAddr         = flag.String("web.listenAddr", ":9200", "Address to listen on for HTTP requests")
 	netMulticastInterface = flag.String("net.multicastInterface", "", "Network interface for UDP multicast")
 	discoveryScanDuration = flag.Duration("discovery.scanDuration", 10*time.Second, "Duration for scanning ECHONET Lite nodes")
-	collectorInterval     = flag.Duration("collector.interval", 15*time.Second, "Interval for collecting metrics from ECHONET Lite device instances")
 	responseWait          = flag.Duration("collector.timeout", 10*time.Second, "Response wait per ECHONET Lite Get request, subject to the applicable AIF minimum")
 )
 
-type startCollector interface {
-	prometheus.Collector
-	Start(context.Context)
-}
-
-type Exporter struct {
-	collectors []startCollector
-}
-
-func NewExporter(conn *echonetlite.Connection, deviceInstancesByClass map[uint16][]echonetlite.Instance) *Exporter {
-	interval := *collectorInterval
-	return &Exporter{
-		collectors: []startCollector{
-			collector.NewPowerDistributionBoardMeteringCollector(
-				echonetlite.NewPowerDistributionBoardMeteringClient(conn).Get,
-				interval, deviceInstancesByClass[echonetlite.ClassPowerDistributionBoardMetering],
-			),
-			collector.NewDRElectricEnergyMeterCollector(
-				echonetlite.NewDRElectricEnergyMeterClient(conn).Get,
-				interval, deviceInstancesByClass[echonetlite.ClassDRElectricEnergyMeter],
-			),
-			collector.NewPVPowerGenerationCollector(
-				echonetlite.NewPVPowerGenerationClient(conn).Get,
-				interval, deviceInstancesByClass[echonetlite.ClassPVPowerGeneration],
-			),
-			collector.NewStorageBatteryCollector(
-				echonetlite.NewStorageBatteryClient(conn).Get,
-				interval, deviceInstancesByClass[echonetlite.ClassStorageBattery],
-			),
-			collector.NewMultipleInputPCSCollector(
-				echonetlite.NewMultipleInputPCSClient(conn).Get,
-				interval, deviceInstancesByClass[echonetlite.ClassMultipleInputPCS],
-			),
-			collector.NewInstantaneousWaterHeaterCollector(
-				echonetlite.NewInstantaneousWaterHeaterClient(conn).Get,
-				interval, deviceInstancesByClass[echonetlite.ClassInstantaneousWaterHeater],
-			),
-			collector.NewWattHourMeterCollector(
-				echonetlite.NewWattHourMeterClient(conn).Get,
-				interval, deviceInstancesByClass[echonetlite.ClassWattHourMeter],
-			),
-			collector.NewWaterFlowMeterCollector(
-				echonetlite.NewWaterFlowMeterClient(conn).Get,
-				interval, deviceInstancesByClass[echonetlite.ClassWaterFlowMeter],
-			),
-			collector.NewGasMeterCollector(
-				echonetlite.NewGasMeterClient(conn).Get,
-				interval, deviceInstancesByClass[echonetlite.ClassGasMeter],
-			),
-			collector.NewHybridWaterHeaterCollector(
-				echonetlite.NewHybridWaterHeaterClient(conn).Get,
-				interval, deviceInstancesByClass[echonetlite.ClassHybridWaterHeater],
-			),
-		},
+func newDeviceInstanceCollectors(ctx context.Context, conn *echonetlite.Connection, deviceInstances map[echonetlite.Instance]struct{}) []prometheus.Collector {
+	collectors := make([]prometheus.Collector, 0, len(deviceInstances))
+	for deviceInstance := range deviceInstances {
+		var c prometheus.Collector
+		switch deviceInstance.EOJ().Class() {
+		case echonetlite.ClassPowerDistributionBoardMetering:
+			client := echonetlite.NewPowerDistributionBoardMeteringClient(conn)
+			c = collector.NewPowerDistributionBoardMeteringCollector(ctx, client.Get, deviceInstance)
+		case echonetlite.ClassDRElectricEnergyMeter:
+			client := echonetlite.NewDRElectricEnergyMeterClient(conn)
+			c = collector.NewDRElectricEnergyMeterCollector(ctx, client.Get, deviceInstance)
+		case echonetlite.ClassPVPowerGeneration:
+			client := echonetlite.NewPVPowerGenerationClient(conn)
+			c = collector.NewPVPowerGenerationCollector(ctx, client.Get, deviceInstance)
+		case echonetlite.ClassStorageBattery:
+			client := echonetlite.NewStorageBatteryClient(conn)
+			c = collector.NewStorageBatteryCollector(ctx, client.Get, deviceInstance)
+		case echonetlite.ClassMultipleInputPCS:
+			client := echonetlite.NewMultipleInputPCSClient(conn)
+			c = collector.NewMultipleInputPCSCollector(ctx, client.Get, deviceInstance)
+		case echonetlite.ClassInstantaneousWaterHeater:
+			client := echonetlite.NewInstantaneousWaterHeaterClient(conn)
+			c = collector.NewInstantaneousWaterHeaterCollector(ctx, client.Get, deviceInstance)
+		case echonetlite.ClassWattHourMeter:
+			client := echonetlite.NewWattHourMeterClient(conn)
+			c = collector.NewWattHourMeterCollector(ctx, client.Get, deviceInstance)
+		case echonetlite.ClassWaterFlowMeter:
+			client := echonetlite.NewWaterFlowMeterClient(conn)
+			c = collector.NewWaterFlowMeterCollector(ctx, client.Get, deviceInstance)
+		case echonetlite.ClassGasMeter:
+			client := echonetlite.NewGasMeterClient(conn)
+			c = collector.NewGasMeterCollector(ctx, client.Get, deviceInstance)
+		case echonetlite.ClassHybridWaterHeater:
+			client := echonetlite.NewHybridWaterHeaterClient(conn)
+			c = collector.NewHybridWaterHeaterCollector(ctx, client.Get, deviceInstance)
+		default:
+			continue
+		}
+		collectors = append(collectors, c)
 	}
+	return collectors
 }
 
-func (e *Exporter) RegisterCollectors() {
-	for _, c := range e.collectors {
-		prometheus.MustRegister(c)
-	}
+func newMetricsHandler(newCollectors func(context.Context) []prometheus.Collector) http.Handler {
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		registry := prometheus.NewRegistry()
+		registry.MustRegister(newCollectors(r.Context())...)
+		gatherers := prometheus.Gatherers{registry, prometheus.DefaultGatherer}
+		promhttp.HandlerFor(gatherers, promhttp.HandlerOpts{}).ServeHTTP(w, r)
+	})
+	return promhttp.InstrumentMetricHandler(prometheus.DefaultRegisterer, handler)
 }
 
-func (e *Exporter) Start(ctx context.Context) {
-	for _, c := range e.collectors {
-		c.Start(ctx)
-	}
-}
-
-func scanDeviceInstances(ctx context.Context, conn *echonetlite.Connection) (map[uint16][]echonetlite.Instance, error) {
+func scanDeviceInstances(ctx context.Context, conn *echonetlite.Connection) (map[echonetlite.Instance]struct{}, error) {
 	reqCtx, cancel := context.WithTimeout(ctx, *discoveryScanDuration)
 	defer cancel()
 
@@ -109,33 +92,17 @@ func scanDeviceInstances(ctx context.Context, conn *echonetlite.Connection) (map
 	}
 	slog.Info(fmt.Sprintf("scanned %d ECHONET Lite nodes", len(nodes)))
 
-	deviceInstancesByClass := make(map[uint16][]echonetlite.Instance)
+	deviceInstances := make(map[echonetlite.Instance]struct{})
 	for _, node := range nodes {
 		for _, deviceInstanceEOJ := range node.NodeProfile.SelfNodeInstanceListS {
-			class := deviceInstanceEOJ.Class()
-			deviceInstancesByClass[class] = append(deviceInstancesByClass[class], echonetlite.NewInstance(node.Host, deviceInstanceEOJ))
+			deviceInstances[echonetlite.NewInstance(node.Host, deviceInstanceEOJ)] = struct{}{}
 		}
 	}
-	return deviceInstancesByClass, nil
+	return deviceInstances, nil
 }
 
 func main() {
 	flag.Parse()
-
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-
-	info, _ := debug.ReadBuildInfo()
-	prometheus.MustRegister(collector.NewBuildInfoCollector(info))
-	http.Handle("/metrics", promhttp.Handler())
-	server := &http.Server{Addr: *webListenAddr}
-
-	go func() {
-		slog.Info(fmt.Sprintf("listening on %s", *webListenAddr))
-		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Fatalf("http server error: %v", err)
-		}
-	}()
 
 	conn, err := echonetlite.NewConnection(*netMulticastInterface, *responseWait)
 	if err != nil {
@@ -143,14 +110,25 @@ func main() {
 	}
 	defer conn.Close()
 
-	deviceInstancesByClass, err := scanDeviceInstances(ctx, conn)
+	deviceInstances, err := scanDeviceInstances(context.Background(), conn)
 	if err != nil {
 		log.Fatalf("startup failed: failed to scan nodes: %v", err)
 	}
 
-	exporter := NewExporter(conn, deviceInstancesByClass)
-	exporter.RegisterCollectors()
-	exporter.Start(ctx)
+	info, _ := debug.ReadBuildInfo()
+	prometheus.MustRegister(collector.NewBuildInfoCollector(info))
+	mux := http.NewServeMux()
+	mux.Handle("/metrics", newMetricsHandler(func(ctx context.Context) []prometheus.Collector {
+		return newDeviceInstanceCollectors(ctx, conn, deviceInstances)
+	}))
+	server := &http.Server{Addr: *webListenAddr, Handler: mux}
+
+	go func() {
+		slog.Info(fmt.Sprintf("listening on %s", *webListenAddr))
+		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatalf("http server error: %v", err)
+		}
+	}()
 
 	sigCh := make(chan os.Signal, 1)
 	signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)

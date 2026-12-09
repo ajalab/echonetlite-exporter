@@ -4,7 +4,6 @@ import (
 	"context"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/ajalab/echonetlite-exporter/internal/echonetlite"
 	"github.com/prometheus/client_golang/prometheus"
@@ -17,6 +16,7 @@ func TestSuperClassMetricsAcrossClasses(t *testing.T) {
 	protocol := &echonetlite.Protocol{Release: 'R', Revision: 3}
 	manufacturer := &[3]byte{0x00, 0x01, 0x23}
 	gas := NewGasMeterCollector(
+		t.Context(),
 		func(context.Context, string, echonetlite.EOJ) (*echonetlite.GasMeter, error) {
 			return &echonetlite.GasMeter{SuperClass: echonetlite.SuperClass{
 				OperationStatus: new(uint8(0x30)),
@@ -25,9 +25,10 @@ func TestSuperClassMetricsAcrossClasses(t *testing.T) {
 				Manufacturer:    manufacturer,
 				ProductCode:     new("ABC-123"),
 			}}, nil
-		}, time.Second, []echonetlite.Instance{gasMeter},
+		}, gasMeter,
 	)
 	wattHour := NewWattHourMeterCollector(
+		t.Context(),
 		func(context.Context, string, echonetlite.EOJ) (*echonetlite.WattHourMeter, error) {
 			return &echonetlite.WattHourMeter{SuperClass: echonetlite.SuperClass{
 				OperationStatus: new(uint8(0x31)),
@@ -35,12 +36,10 @@ func TestSuperClassMetricsAcrossClasses(t *testing.T) {
 				FaultStatus:     new(uint8(0x42)),
 				Manufacturer:    manufacturer,
 			}}, nil
-		}, time.Second, []echonetlite.Instance{wattHourMeter},
+		}, wattHourMeter,
 	)
 	registry := prometheus.NewPedanticRegistry()
 	registry.MustRegister(gas, wattHour)
-	gas.poll(t.Context())
-	wattHour.poll(t.Context())
 
 	const want = `
 # HELP echonetlite_device_fault_status Fault status. values={"65":"Fault occurred.","66":"No fault has occurred."} EPC=0x88

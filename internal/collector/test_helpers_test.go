@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/ajalab/echonetlite-exporter/internal/echonetlite"
 	"github.com/prometheus/client_golang/prometheus"
@@ -14,7 +13,6 @@ import (
 
 type testCollector interface {
 	prometheus.Collector
-	poll(context.Context)
 	metricDescriptors() []metricDescriptor
 }
 
@@ -24,7 +22,7 @@ func (c *instanceCollector) metricDescriptors() []metricDescriptor {
 
 func assertPublishedMetrics[T any, C testCollector](
 	t *testing.T,
-	build func(func(context.Context, string, echonetlite.EOJ) (*T, error), time.Duration, []echonetlite.Instance) C,
+	build func(context.Context, func(context.Context, string, echonetlite.EOJ) (*T, error), echonetlite.Instance) C,
 	class uint16,
 	wantClassShortName string,
 	reading *T,
@@ -32,10 +30,9 @@ func assertPublishedMetrics[T any, C testCollector](
 ) {
 	t.Helper()
 	deviceInstance := echonetlite.NewInstance("192.0.2.10", echonetlite.EOJ{byte(class >> 8), byte(class), 1})
-	c := build(func(context.Context, string, echonetlite.EOJ) (*T, error) {
+	c := build(t.Context(), func(context.Context, string, echonetlite.EOJ) (*T, error) {
 		return reading, nil
-	}, time.Second, []echonetlite.Instance{deviceInstance})
-	c.poll(t.Context())
+	}, deviceInstance)
 
 	wantCommonMetrics := fmt.Sprintf(`
 # HELP echonetlite_collector_success Whether the last collection was successful (1 for success, 0 for failure).
