@@ -20,47 +20,43 @@ func NewMultipleInputPCSCollector(
 ) *MultipleInputPCSCollector {
 	instantaneousElectricPower := buildMetricDescriptor(
 		echonetlite.EPCMultipleInputPCSInstantaneousElectricPower,
-		"instantaneousElectricPower", "watts", instantaneousReading,
 		"echonetlite_multiple_input_pcs_electric_power_watts",
 		"Measured instantaneous electric power",
-		"", nil, deviceInstance, "",
+		"", nil, deviceInstance,
 	)
 	normalDirectionElectricEnergy := buildMetricDescriptor(
 		echonetlite.EPCMultipleInputPCSNormalDirectionElectricEnergy,
-		"normalDirectionElectricEnergy", "joules", cumulativeReading,
 		"echonetlite_multiple_input_pcs_normal_direction_electric_energy_joules_total",
 		"Measured cumulative amount of electric energy (normal direction)",
-		"", nil, deviceInstance, "",
+		"", nil, deviceInstance,
 	)
 	reverseDirectionElectricEnergy := buildMetricDescriptor(
 		echonetlite.EPCMultipleInputPCSReverseDirectionElectricEnergy,
-		"reverseDirectionElectricEnergy", "joules", cumulativeReading,
 		"echonetlite_multiple_input_pcs_reverse_direction_electric_energy_joules_total",
 		"Measured cumulative amount of electric energy (reverse direction)",
-		"", nil, deviceInstance, "",
+		"", nil, deviceInstance,
 	)
-	const classShortName = "multiple_input_pcs"
-	prefix := "echonetlite_" + classShortName + "_"
-	powerSystemInterconnectionStatus := buildMetricDescriptor(0xD0, "powerSystemInterconnectionStatus", "", gaugeReading,
-		prefix+"power_system_interconnection_status", "System interconnection status", `{"0":"System-interconnected type (reverse power flow acceptable)","1":"Independent type","2":"System-interconnected type (reverse power flow not acceptable)"}`, nil, deviceInstance, "")
-	descs := []metricDescriptor{
+	const prefix = "echonetlite_multiple_input_pcs_"
+	powerSystemInterconnectionStatus := buildMetricDescriptor(0xD0,
+		prefix+"power_system_interconnection_status", "System interconnection status", `{"0":"System-interconnected type (reverse power flow acceptable)","1":"Independent type","2":"System-interconnected type (reverse power flow not acceptable)"}`, nil, deviceInstance)
+	descs := []*prometheus.Desc{
 		instantaneousElectricPower, normalDirectionElectricEnergy, reverseDirectionElectricEnergy,
 		powerSystemInterconnectionStatus,
 	}
-	superClass := newSuperClassMetrics(classShortName, deviceInstance)
+	superClass := newSuperClassMetrics(deviceInstance)
 	descs = append(descs, superClass.descriptors()...)
 	return &MultipleInputPCSCollector{
 		instanceCollector: newInstanceCollector(ctx, deviceInstance, descs, get,
 			func(reading *echonetlite.MultipleInputPCS) []prometheus.Metric {
 
 				metrics := []prometheus.Metric{
-					prometheus.MustNewConstMetric(instantaneousElectricPower.desc, prometheus.GaugeValue, float64(reading.InstantaneousElectricPower)),
-					prometheus.MustNewConstMetric(normalDirectionElectricEnergy.desc, prometheus.CounterValue, float64(reading.NormalDirectionElectricEnergy)*joulesPerWattHour),
-					prometheus.MustNewConstMetric(reverseDirectionElectricEnergy.desc, prometheus.CounterValue, float64(reading.ReverseDirectionElectricEnergy)*joulesPerWattHour),
+					prometheus.MustNewConstMetric(instantaneousElectricPower, prometheus.GaugeValue, float64(reading.InstantaneousElectricPower)),
+					prometheus.MustNewConstMetric(normalDirectionElectricEnergy, prometheus.CounterValue, float64(reading.NormalDirectionElectricEnergy)*joulesPerWattHour),
+					prometheus.MustNewConstMetric(reverseDirectionElectricEnergy, prometheus.CounterValue, float64(reading.ReverseDirectionElectricEnergy)*joulesPerWattHour),
 				}
 
 				if value := reading.PowerSystemInterconnectionStatus; value != nil {
-					metrics = append(metrics, prometheus.MustNewConstMetric(powerSystemInterconnectionStatus.desc, prometheus.GaugeValue, float64(*value)))
+					metrics = append(metrics, prometheus.MustNewConstMetric(powerSystemInterconnectionStatus, prometheus.GaugeValue, float64(*value)))
 				}
 				return superClass.appendSamples(metrics, reading.SuperClass)
 			},

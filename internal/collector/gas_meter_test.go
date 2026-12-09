@@ -16,5 +16,5 @@ func TestGasMeterCollectorPublishesMetrics(t *testing.T) {
 # TYPE echonetlite_gas_meter_gas_consumption_cubic_meters_total counter
 echonetlite_gas_meter_gas_consumption_cubic_meters_total{eoj="028201",host="192.0.2.10"} 1.234
 `
-	assertPublishedMetrics(t, NewGasMeterCollector, echonetlite.ClassGasMeter, "gas_meter", reading, want)
+	assertPublishedMetrics(t, NewGasMeterCollector, echonetlite.ClassGasMeter, reading, want)
 }

@@ -25,5 +25,5 @@ echonetlite_water_flow_meter_abnormal_detection{eoj="028101",host="192.0.2.10"} 
 # TYPE echonetlite_water_flow_meter_security_data_information gauge
 echonetlite_water_flow_meter_security_data_information{eoj="028101",host="192.0.2.10"} 4294967295
 `
-	assertPublishedMetrics(t, NewWaterFlowMeterCollector, echonetlite.ClassWaterFlowMeter, "water_flow_meter", reading, want)
+	assertPublishedMetrics(t, NewWaterFlowMeterCollector, echonetlite.ClassWaterFlowMeter, reading, want)
 }

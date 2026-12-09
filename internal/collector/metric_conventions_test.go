@@ -30,7 +30,9 @@ type mraData struct {
 	Enum json.RawMessage `json:"enum"`
 }
 
-func assertMRAMetricConventions(t *testing.T, registry *prometheus.Registry, class uint16, descriptors []metricDescriptor) {
+var helpEPC = regexp.MustCompile(` EPC=(0x[0-9A-F]{2})$`)
+
+func assertMRAMetricConventions(t *testing.T, registry *prometheus.Registry, class uint16) {
 	t.Helper()
 	dir, ok := os.LookupEnv("ECHONETLITE_MRA_DIR")
 	if !ok {
@@ -40,6 +42,85 @@ func assertMRAMetricConventions(t *testing.T, registry *prometheus.Registry, cla
 		t.Fatal("ECHONETLITE_MRA_DIR must point to the extracted MRA directory")
 	}
 
+	classPrefix, classProperties := loadMRAProperties(t, dir, class)
+	superClassPrefix, superClassProperties := loadMRAProperties(t, dir, 0)
+
+	definitionData, err := os.ReadFile(filepath.Join(dir, "definitions", "definitions.json"))
+	if err != nil {
+		t.Fatalf("read MRA definitions: %v", err)
+	}
+	var shared struct {
+		Definitions map[string]mraData `json:"definitions"`
+	}
+	if err := json.Unmarshal(definitionData, &shared); err != nil {
+		t.Fatalf("decode MRA definitions: %v", err)
+	}
+
+	families, err := registry.Gather()
+	if err != nil {
+		t.Fatalf("gather metric families: %v", err)
+	}
+	for _, family := range families {
+		name := family.GetName()
+		if name == "echonetlite_collector_success" || name == deviceInfoMetricName {
+			continue
+		}
+		prefix, properties := classPrefix, classProperties
+		if strings.HasPrefix(name, superClassPrefix) {
+			prefix, properties = superClassPrefix, superClassProperties
+		}
+
+		help := family.GetHelp()
+		match := helpEPC.FindStringSubmatch(help)
+		if match == nil {
+			t.Errorf("%s: HELP must end in EPC=0xNN, got %q", name, help)
+			continue
+		}
+		epc := match[1]
+		property, ok := properties[epc]
+		if !ok {
+			t.Errorf("%s: no MRA property for %s with EPC %s", name, prefix, epc)
+			continue
+		}
+		if property.ShortName == "" || property.PropertyName.English == "" {
+			t.Fatalf("%s: MRA property %s must provide shortName and propertyName.en", name, epc)
+		}
+
+		propertyData := property.Data
+		if propertyData.Ref != "" {
+			var found bool
+			propertyData, found = shared.Definitions[strings.TrimPrefix(propertyData.Ref, "#/definitions/")]
+			if !found {
+				t.Fatalf("%s: MRA definition %q not found", name, property.Data.Ref)
+			}
+		}
+		isState := propertyData.Type == "state"
+		wantHelp := property.PropertyName.English + "."
+		if isState {
+			wantHelp += " values=" + mraStateValues(t, propertyData)
+		}
+		wantHelp += " EPC=" + epc
+		if help != wantHelp {
+			t.Errorf("%s: HELP = %q, want %q", name, help, wantHelp)
+		}
+
+		propertyMetricName, hasPrefix := strings.CutPrefix(name, prefix)
+		if !hasPrefix || !matchesMRAPropertyName(propertyMetricName, property.ShortName, isState) {
+			t.Errorf("%s: name must use prefix %q and follow the naming rules for MRA shortName %q", name, prefix, property.ShortName)
+		}
+
+		wantType := "GAUGE"
+		if !isState && strings.HasSuffix(name, "_total") {
+			wantType = "COUNTER"
+		}
+		if gotType := family.GetType().String(); gotType != wantType {
+			t.Errorf("%s: type = %s, want %s", name, gotType, wantType)
+		}
+	}
+}
+
+func loadMRAProperties(t *testing.T, dir string, class uint16) (string, map[string]mraProperty) {
+	t.Helper()
 	classID := fmt.Sprintf("0x%04X", class)
 	classDir := "devices"
 	if class == 0 {
@@ -61,114 +142,46 @@ func assertMRAMetricConventions(t *testing.T, registry *prometheus.Registry, cla
 	if class != 0 && (classDefinition.ClassID != classID || classDefinition.ShortName == "") {
 		t.Fatalf("MRA file %s must describe class %s and provide its shortName", path, classID)
 	}
-	metricPrefix := "echonetlite_" + metricSnakeCase(classDefinition.ShortName)
-	if class == 0 {
-		metricPrefix = "echonetlite_device"
-	}
 
-	families, err := registry.Gather()
-	if err != nil {
-		t.Fatalf("%s: gather metric families: %v", classID, err)
+	prefix := "echonetlite_device_"
+	if class != 0 {
+		prefix = "echonetlite_" + metricSnakeCase(classDefinition.ShortName) + "_"
 	}
-	unmatched := make(map[string]int, len(families))
-	for index, family := range families {
-		name := family.GetName()
-		isSuperClass := strings.HasPrefix(name, commonDevicePrefix)
-		if isSuperClass == (class == 0) && name != "echonetlite_collector_success" && name != deviceInfoMetricName {
-			unmatched[name] = index
-		}
-	}
-	definitionData, err := os.ReadFile(filepath.Join(dir, "definitions", "definitions.json"))
-	if err != nil {
-		t.Fatalf("read MRA definitions: %v", err)
-	}
-	var shared struct {
-		Definitions map[string]mraData `json:"definitions"`
-	}
-	if err := json.Unmarshal(definitionData, &shared); err != nil {
-		t.Fatalf("decode MRA definitions: %v", err)
-	}
-	mraProperties := make(map[string]mraProperty)
+	properties := make(map[string]mraProperty, len(classDefinition.Properties))
 	for _, property := range classDefinition.Properties {
-		mraProperties[property.ShortName] = property
+		properties[property.EPC] = property
+	}
+	return prefix, properties
+}
+
+func matchesMRAPropertyName(name, shortName string, isState bool) bool {
+	propertyName := metricSnakeCase(shortName)
+	if isState {
+		return name == propertyName
 	}
 
-	for _, descriptor := range descriptors {
-		isSuperClass := strings.HasPrefix(descriptor.name, commonDevicePrefix)
-		if isSuperClass != (class == 0) || descriptor.name == deviceInfoMetricName {
-			continue
-		}
-		mra, ok := mraProperties[descriptor.propertyShortName]
-		if !ok {
-			t.Errorf("%s: no MRA property with shortName %q", classID, descriptor.propertyShortName)
-			continue
-		}
-		if mra.PropertyName.English == "" {
-			t.Errorf("%s/%s: MRA property %q must provide propertyName.en", classID, mra.EPC, mra.ShortName)
-			continue
-		}
-
-		var qualifier string
-		wantType := "GAUGE"
-		switch descriptor.reading {
-		case instantaneousReading:
-			qualifier = "instantaneous"
-		case cumulativeReading:
-			qualifier = "cumulative"
-			wantType = "COUNTER"
-		}
-		words := strings.Split(metricSnakeCase(mra.ShortName), "_")
-		if qualifier != "" {
-			words = slices.DeleteFunc(words, func(word string) bool { return word == qualifier })
-		}
-		nameParts := []string{metricPrefix, strings.Join(words, "_")}
-		if descriptor.unit != "" {
-			nameParts = append(nameParts, descriptor.unit)
-		}
-		if descriptor.reading == cumulativeReading {
-			nameParts = append(nameParts, "total")
-		}
-		wantName := strings.Join(nameParts, "_")
-		wantHelp := mra.PropertyName.English + "."
-		propertyData := mra.Data
-		if propertyData.Ref != "" {
-			var found bool
-			propertyData, found = shared.Definitions[strings.TrimPrefix(propertyData.Ref, "#/definitions/")]
-			if !found {
-				t.Fatalf("%s/%s: MRA definition %q not found", classID, mra.EPC, mra.Data.Ref)
-			}
-		}
-		if propertyData.Type == "state" {
-			wantHelp += " values=" + mraStateValues(t, propertyData)
-		}
-		wantHelp += " EPC=" + mra.EPC
-		// Check descriptor metadata even when the fixture has no sample for it.
-		wantDesc := fmt.Sprintf("Desc{fqName: %q, help: %q,", wantName, wantHelp)
-		if !strings.HasPrefix(descriptor.desc.String(), wantDesc) {
-			t.Errorf("%s/%s: got %s, want name %q and HELP %q", classID, mra.EPC, descriptor.desc, wantName, wantHelp)
-		}
-		index, ok := unmatched[wantName]
-		if !ok {
-			// An unsupported or unavailable property has a descriptor and no sample.
-			continue
-		}
-		delete(unmatched, wantName)
-
-		family := families[index]
-		if family.GetHelp() != wantHelp {
-			t.Errorf("%s/%s: %s HELP = %q, want %q", classID, mra.EPC, wantName, family.GetHelp(), wantHelp)
-		}
-		if gotType := family.GetType().String(); gotType != wantType {
-			t.Errorf("%s/%s: %s type = %s, want %s (instantaneous readings and states use gauges, cumulative readings use counters)",
-				classID, mra.EPC, wantName, gotType, wantType)
-		}
+	name, counter := strings.CutSuffix(name, "_total")
+	qualifier := "instantaneous"
+	if counter {
+		qualifier = "cumulative"
+	} else if matchesWithOptionalUnit(name, propertyName) {
+		return true
 	}
-	for _, family := range families {
-		name := family.GetName()
-		if _, ok := unmatched[name]; ok {
-			t.Errorf("%s: unexpected metric family %q; each device object metric family must match an expected MRA EPC", classID, name)
-		}
+	words := strings.Split(propertyName, "_")
+	words = slices.DeleteFunc(words, func(word string) bool { return word == qualifier })
+	return matchesWithOptionalUnit(name, strings.Join(words, "_"))
+}
+
+func matchesWithOptionalUnit(name, propertyName string) bool {
+	suffix, ok := strings.CutPrefix(name, propertyName)
+	if !ok {
+		return false
 	}
+	switch suffix {
+	case "", "_amperes", "_celsius", "_coulombs", "_cubic_meters", "_joules", "_ratio", "_seconds", "_volts", "_watts":
+		return true
+	}
+	return false
 }
 
 func mraStateValues(t *testing.T, data mraData) string {

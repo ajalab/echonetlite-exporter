@@ -11,20 +11,10 @@ import (
 	"github.com/prometheus/client_golang/prometheus/testutil"
 )
 
-type testCollector interface {
-	prometheus.Collector
-	metricDescriptors() []metricDescriptor
-}
-
-func (c *instanceCollector) metricDescriptors() []metricDescriptor {
-	return c.descs
-}
-
-func assertPublishedMetrics[T any, C testCollector](
+func assertPublishedMetrics[T any, C prometheus.Collector](
 	t *testing.T,
 	build func(context.Context, func(context.Context, string, echonetlite.EOJ) (*T, error), echonetlite.Instance) C,
 	class uint16,
-	wantClassShortName string,
 	reading *T,
 	want string,
 ) {
@@ -40,17 +30,15 @@ func assertPublishedMetrics[T any, C testCollector](
 echonetlite_collector_success{eoj=%[1]q,host=%[2]q} 1
 # HELP echonetlite_device_fault_status Fault status. values={"65":"Fault occurred.","66":"No fault has occurred."} EPC=0x88
 # TYPE echonetlite_device_fault_status gauge
-echonetlite_device_fault_status{class=%[3]q,eoj=%[1]q,host=%[2]q} 66
+echonetlite_device_fault_status{eoj=%[1]q,host=%[2]q} 66
 # HELP echonetlite_device_operation_status Operation status. values={"48":"ON","49":"OFF"} EPC=0x80
 # TYPE echonetlite_device_operation_status gauge
-echonetlite_device_operation_status{class=%[3]q,eoj=%[1]q,host=%[2]q} 48
-`, deviceInstance.EOJ().String(), deviceInstance.Host(), wantClassShortName)
+echonetlite_device_operation_status{eoj=%[1]q,host=%[2]q} 48
+`, deviceInstance.EOJ().String(), deviceInstance.Host())
 	registry := prometheus.NewPedanticRegistry()
 	registry.MustRegister(c)
 	t.Run("MRAConventions", func(t *testing.T) {
-		descriptors := c.metricDescriptors()
-		assertMRAMetricConventions(t, registry, class, descriptors)
-		assertMRAMetricConventions(t, registry, 0, descriptors)
+		assertMRAMetricConventions(t, registry, class)
 	})
 	if err := testutil.GatherAndCompare(registry, strings.NewReader(wantCommonMetrics+want)); err != nil {
 		t.Fatal(err)

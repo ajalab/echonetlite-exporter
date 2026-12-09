@@ -20,20 +20,19 @@ func NewGasMeterCollector(
 ) *GasMeterCollector {
 	cumulativeGasConsumption := buildMetricDescriptor(
 		echonetlite.EPCCumulativeGasConsumption,
-		"cumulativeGasConsumption", "cubic_meters", cumulativeReading,
 		"echonetlite_gas_meter_gas_consumption_cubic_meters_total",
 		"Cumulative amount of gas consumption measurement value",
-		"", nil, deviceInstance, "",
+		"", nil, deviceInstance,
 	)
-	descs := []metricDescriptor{cumulativeGasConsumption}
-	superClass := newSuperClassMetrics("gas_meter", deviceInstance)
+	descs := []*prometheus.Desc{cumulativeGasConsumption}
+	superClass := newSuperClassMetrics(deviceInstance)
 	descs = append(descs, superClass.descriptors()...)
 	return &GasMeterCollector{
 		instanceCollector: newInstanceCollector(ctx, deviceInstance, descs, get,
 			func(reading *echonetlite.GasMeter) []prometheus.Metric {
 
 				metrics := []prometheus.Metric{
-					prometheus.MustNewConstMetric(cumulativeGasConsumption.desc, prometheus.CounterValue, float64(reading.CumulativeGasConsumption)/1_000),
+					prometheus.MustNewConstMetric(cumulativeGasConsumption, prometheus.CounterValue, float64(reading.CumulativeGasConsumption)/1_000),
 				}
 				return superClass.appendSamples(metrics, reading.SuperClass)
 			},

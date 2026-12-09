@@ -46,5 +46,5 @@ echonetlite_storage_battery_remaining_capacity2_coulombs{eoj="027D01",host="192.
 # TYPE echonetlite_storage_battery_remaining_capacity3_ratio gauge
 echonetlite_storage_battery_remaining_capacity3_ratio{eoj="027D01",host="192.0.2.10"} 0.75
 `
-	assertPublishedMetrics(t, NewStorageBatteryCollector, echonetlite.ClassStorageBattery, "storage_battery", reading, want)
+	assertPublishedMetrics(t, NewStorageBatteryCollector, echonetlite.ClassStorageBattery, reading, want)
 }

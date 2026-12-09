@@ -52,7 +52,7 @@ func TestCollectorReadsOnEveryScrapeAndOmitsMetricsForFailedInstances(t *testing
 	var firstErr error
 	newCollector := func(deviceInstance echonetlite.Instance) *instanceCollector {
 		valueDesc := prometheus.NewDesc("test_reading", "Test reading.", nil, newInstanceLabels(deviceInstance))
-		return newInstanceCollector(t.Context(), deviceInstance, []metricDescriptor{{desc: valueDesc}},
+		return newInstanceCollector(t.Context(), deviceInstance, []*prometheus.Desc{valueDesc},
 			func(_ context.Context, _ string, eoj echonetlite.EOJ) (*reading, error) {
 				if eoj == first.EOJ() {
 					return &reading{value: firstValue}, firstErr

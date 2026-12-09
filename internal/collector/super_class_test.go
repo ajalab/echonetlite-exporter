@@ -44,16 +44,16 @@ func TestSuperClassMetricsAcrossClasses(t *testing.T) {
 	const want = `
 # HELP echonetlite_device_fault_status Fault status. values={"65":"Fault occurred.","66":"No fault has occurred."} EPC=0x88
 # TYPE echonetlite_device_fault_status gauge
-echonetlite_device_fault_status{class="gas_meter",eoj="028201",host="192.0.2.10"} 65
-echonetlite_device_fault_status{class="watt_hour_meter",eoj="028001",host="192.0.2.10"} 66
+echonetlite_device_fault_status{eoj="028201",host="192.0.2.10"} 65
+echonetlite_device_fault_status{eoj="028001",host="192.0.2.10"} 66
 # HELP echonetlite_device_info Standard version information (EPC=0x82), Manufacturer code (EPC=0x8A), and Product code (EPC=0x8C).
 # TYPE echonetlite_device_info gauge
-echonetlite_device_info{appendix_version="R.3",class="gas_meter",eoj="028201",host="192.0.2.10",manufacturer_code="0x000123",product_code="ABC-123"} 1
-echonetlite_device_info{appendix_version="R.3",class="watt_hour_meter",eoj="028001",host="192.0.2.10",manufacturer_code="0x000123",product_code=""} 1
+echonetlite_device_info{appendix_version="R.3",eoj="028201",host="192.0.2.10",manufacturer_code="0x000123",product_code="ABC-123"} 1
+echonetlite_device_info{appendix_version="R.3",eoj="028001",host="192.0.2.10",manufacturer_code="0x000123",product_code=""} 1
 # HELP echonetlite_device_operation_status Operation status. values={"48":"ON","49":"OFF"} EPC=0x80
 # TYPE echonetlite_device_operation_status gauge
-echonetlite_device_operation_status{class="gas_meter",eoj="028201",host="192.0.2.10"} 48
-echonetlite_device_operation_status{class="watt_hour_meter",eoj="028001",host="192.0.2.10"} 49
+echonetlite_device_operation_status{eoj="028201",host="192.0.2.10"} 48
+echonetlite_device_operation_status{eoj="028001",host="192.0.2.10"} 49
 `
 	if err := testutil.GatherAndCompare(registry, strings.NewReader(want),
 		"echonetlite_device_fault_status", "echonetlite_device_info", "echonetlite_device_operation_status"); err != nil {
