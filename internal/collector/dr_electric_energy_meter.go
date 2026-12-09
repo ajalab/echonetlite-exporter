@@ -16,79 +16,79 @@ type DRElectricEnergyMeterCollector struct {
 func NewDRElectricEnergyMeterCollector(
 	ctx context.Context,
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.DRElectricEnergyMeter, error),
-	deviceInstances []echonetlite.Instance,
+	deviceInstance echonetlite.Instance,
 ) *DRElectricEnergyMeterCollector {
-	acInstantaneousElectricPower := newPropertyMetricDescriptor(
+	acInstantaneousElectricPower := buildMetricDescriptor(
 		echonetlite.EPCDRElectricEnergyMeterACInstantaneousElectricPower,
 		"acInstantaneousElectricPower", "watts", instantaneousReading,
 		"echonetlite_dr_electric_energy_meter_ac_electric_power_watts",
 		"Measured instantaneous electric power (AC input/output)",
-		instanceLabels,
+		"", nil, deviceInstance, "",
 	)
-	independentOperationInstantaneousElectricPower := newPropertyMetricDescriptor(
+	independentOperationInstantaneousElectricPower := buildMetricDescriptor(
 		echonetlite.EPCDRElectricEnergyMeterIndependentOperationInstantaneousElectricPower,
 		"independentOperationInstantaneousElectricPower", "watts", instantaneousReading,
 		"echonetlite_dr_electric_energy_meter_independent_operation_electric_power_watts",
 		"Measured instantaneous electric power (output during a power outage)",
-		instanceLabels,
+		"", nil, deviceInstance, "",
 	)
-	acInputCumulativeElectricEnergy := newPropertyMetricDescriptor(
+	acInputCumulativeElectricEnergy := buildMetricDescriptor(
 		echonetlite.EPCDRElectricEnergyMeterACInputCumulativeElectricEnergy,
 		"acInputCumulativeElectricEnergy", "joules", cumulativeReading,
 		"echonetlite_dr_electric_energy_meter_ac_input_electric_energy_joules_total",
 		"Measured cumulative amounts of electric energy (AC input)",
-		instanceLabels,
+		"", nil, deviceInstance, "",
 	)
-	acOutputCumulativeElectricEnergy := newPropertyMetricDescriptor(
+	acOutputCumulativeElectricEnergy := buildMetricDescriptor(
 		echonetlite.EPCDRElectricEnergyMeterACOutputCumulativeElectricEnergy,
 		"acOutputCumulativeElectricEnergy", "joules", cumulativeReading,
 		"echonetlite_dr_electric_energy_meter_ac_output_electric_energy_joules_total",
 		"Measured cumulative amounts of electric energy (AC output)",
-		instanceLabels,
+		"", nil, deviceInstance, "",
 	)
-	independentOperationCumulativeElectricEnergy := newPropertyMetricDescriptor(
+	independentOperationCumulativeElectricEnergy := buildMetricDescriptor(
 		echonetlite.EPCDRElectricEnergyMeterIndependentOperationCumulativeElectricEnergy,
 		"independentOperationCumulativeElectricEnergy", "joules", cumulativeReading,
 		"echonetlite_dr_electric_energy_meter_independent_operation_electric_energy_joules_total",
 		"Measured cumulative amounts of electric energy (output during a power outage)",
-		instanceLabels,
+		"", nil, deviceInstance, "",
 	)
 	const classShortName = "dr_electric_energy_meter"
 	prefix := "echonetlite_" + classShortName + "_"
-	timeSynchronizationStatus := newPropertyMetricDescriptorWithValues(0xDB, "timeSynchronizationStatus",
-		prefix+"time_synchronization_status", "Time synchronization status", `{"0":"no time synchronization","1":"time synchronization successful","2":"time synchronization failed","255":"time synchronization function not implemented"}`)
+	timeSynchronizationStatus := buildMetricDescriptor(0xDB, "timeSynchronizationStatus", "", gaugeReading,
+		prefix+"time_synchronization_status", "Time synchronization status", `{"0":"no time synchronization","1":"time synchronization successful","2":"time synchronization failed","255":"time synchronization function not implemented"}`, nil, deviceInstance, "")
 	descs := []metricDescriptor{
 		acInstantaneousElectricPower, independentOperationInstantaneousElectricPower, acInputCumulativeElectricEnergy, acOutputCumulativeElectricEnergy, independentOperationCumulativeElectricEnergy,
 		timeSynchronizationStatus,
 	}
-	superClass := newSuperClassMetrics(classShortName)
+	superClass := newSuperClassMetrics(classShortName, deviceInstance)
 	descs = append(descs, superClass.descriptors()...)
 	return &DRElectricEnergyMeterCollector{
-		instanceCollector: newInstanceCollector(ctx, deviceInstances, descs, get,
-			func(deviceInstance echonetlite.Instance, reading *echonetlite.DRElectricEnergyMeter) []prometheus.Metric {
-				host, eoj := deviceInstance.Host(), deviceInstance.EOJ().String()
+		instanceCollector: newInstanceCollector(ctx, deviceInstance, descs, get,
+			func(reading *echonetlite.DRElectricEnergyMeter) []prometheus.Metric {
+
 				scale := reading.CumulativeAmountsOfElectricEnergyUnit * joulesPerKilowattHour
 				var metrics []prometheus.Metric
 				if reading.ACInstantaneousElectricPower != nil {
-					metrics = append(metrics, prometheus.MustNewConstMetric(acInstantaneousElectricPower.desc, prometheus.GaugeValue, float64(*reading.ACInstantaneousElectricPower), host, eoj))
+					metrics = append(metrics, prometheus.MustNewConstMetric(acInstantaneousElectricPower.desc, prometheus.GaugeValue, float64(*reading.ACInstantaneousElectricPower)))
 				}
 				if reading.IndependentOperationInstantaneousElectricPower != nil {
-					metrics = append(metrics, prometheus.MustNewConstMetric(independentOperationInstantaneousElectricPower.desc, prometheus.GaugeValue, float64(*reading.IndependentOperationInstantaneousElectricPower), host, eoj))
+					metrics = append(metrics, prometheus.MustNewConstMetric(independentOperationInstantaneousElectricPower.desc, prometheus.GaugeValue, float64(*reading.IndependentOperationInstantaneousElectricPower)))
 				}
 				if reading.ACInputCumulativeElectricEnergy != nil {
-					metrics = append(metrics, prometheus.MustNewConstMetric(acInputCumulativeElectricEnergy.desc, prometheus.CounterValue, float64(*reading.ACInputCumulativeElectricEnergy)*scale, host, eoj))
+					metrics = append(metrics, prometheus.MustNewConstMetric(acInputCumulativeElectricEnergy.desc, prometheus.CounterValue, float64(*reading.ACInputCumulativeElectricEnergy)*scale))
 				}
 				if reading.ACOutputCumulativeElectricEnergy != nil {
-					metrics = append(metrics, prometheus.MustNewConstMetric(acOutputCumulativeElectricEnergy.desc, prometheus.CounterValue, float64(*reading.ACOutputCumulativeElectricEnergy)*scale, host, eoj))
+					metrics = append(metrics, prometheus.MustNewConstMetric(acOutputCumulativeElectricEnergy.desc, prometheus.CounterValue, float64(*reading.ACOutputCumulativeElectricEnergy)*scale))
 				}
 				if reading.IndependentOperationCumulativeElectricEnergy != nil {
-					metrics = append(metrics, prometheus.MustNewConstMetric(independentOperationCumulativeElectricEnergy.desc, prometheus.CounterValue, float64(*reading.IndependentOperationCumulativeElectricEnergy)*scale, host, eoj))
+					metrics = append(metrics, prometheus.MustNewConstMetric(independentOperationCumulativeElectricEnergy.desc, prometheus.CounterValue, float64(*reading.IndependentOperationCumulativeElectricEnergy)*scale))
 				}
 
 				if value := reading.TimeSynchronizationStatus; value != nil {
-					metrics = append(metrics, prometheus.MustNewConstMetric(timeSynchronizationStatus.desc, prometheus.GaugeValue, float64(*value), host, eoj))
+					metrics = append(metrics, prometheus.MustNewConstMetric(timeSynchronizationStatus.desc, prometheus.GaugeValue, float64(*value)))
 				}
-				return superClass.appendSamples(metrics, reading.SuperClass, host, eoj)
+				return superClass.appendSamples(metrics, reading.SuperClass)
 			},
 		),
 	}

@@ -16,43 +16,43 @@ type WaterFlowMeterCollector struct {
 func NewWaterFlowMeterCollector(
 	ctx context.Context,
 	get func(context.Context, string, echonetlite.EOJ) (*echonetlite.WaterFlowMeter, error),
-	deviceInstances []echonetlite.Instance,
+	deviceInstance echonetlite.Instance,
 ) *WaterFlowMeterCollector {
-	cumulativeFlowingWater := newPropertyMetricDescriptor(
+	cumulativeFlowingWater := buildMetricDescriptor(
 		echonetlite.EPCCumulativeFlowingWater,
 		"cumulativeFlowingWater", "cubic_meters", cumulativeReading,
 		"echonetlite_water_flow_meter_flowing_water_cubic_meters_total",
 		"Measured cumulative amount of flowing water",
-		instanceLabels,
+		"", nil, deviceInstance, "",
 	)
 	const classShortName = "water_flow_meter"
 	prefix := "echonetlite_" + classShortName + "_"
-	abnormalDetection := newPropertyMetricDescriptorWithValues(0xE3, "abnormalDetection",
-		prefix+"abnormal_detection", "Detection of abnormal value in metering data", `{"65":"Detected","66":"Not detected"}`)
-	securityDataInformation := newPropertyMetricDescriptor(0xE4, "securityDataInformation", "", gaugeReading,
-		prefix+"security_data_information", "Security data information", instanceLabels)
+	abnormalDetection := buildMetricDescriptor(0xE3, "abnormalDetection", "", gaugeReading,
+		prefix+"abnormal_detection", "Detection of abnormal value in metering data", `{"65":"Detected","66":"Not detected"}`, nil, deviceInstance, "")
+	securityDataInformation := buildMetricDescriptor(0xE4, "securityDataInformation", "", gaugeReading,
+		prefix+"security_data_information", "Security data information", "", nil, deviceInstance, "")
 	descs := []metricDescriptor{
 		cumulativeFlowingWater,
 		abnormalDetection,
 		securityDataInformation,
 	}
-	superClass := newSuperClassMetrics(classShortName)
+	superClass := newSuperClassMetrics(classShortName, deviceInstance)
 	descs = append(descs, superClass.descriptors()...)
 	return &WaterFlowMeterCollector{
-		instanceCollector: newInstanceCollector(ctx, deviceInstances, descs, get,
-			func(deviceInstance echonetlite.Instance, reading *echonetlite.WaterFlowMeter) []prometheus.Metric {
-				host, eoj := deviceInstance.Host(), deviceInstance.EOJ().String()
+		instanceCollector: newInstanceCollector(ctx, deviceInstance, descs, get,
+			func(reading *echonetlite.WaterFlowMeter) []prometheus.Metric {
+
 				metrics := []prometheus.Metric{
-					prometheus.MustNewConstMetric(cumulativeFlowingWater.desc, prometheus.CounterValue, float64(reading.CumulativeFlowingWater)*reading.UnitForCumulativeFlowingWater, host, eoj),
+					prometheus.MustNewConstMetric(cumulativeFlowingWater.desc, prometheus.CounterValue, float64(reading.CumulativeFlowingWater)*reading.UnitForCumulativeFlowingWater),
 				}
 
 				if value := reading.AbnormalDetection; value != nil {
-					metrics = append(metrics, prometheus.MustNewConstMetric(abnormalDetection.desc, prometheus.GaugeValue, float64(*value), host, eoj))
+					metrics = append(metrics, prometheus.MustNewConstMetric(abnormalDetection.desc, prometheus.GaugeValue, float64(*value)))
 				}
 				if value := reading.SecurityDataInformation; value != nil {
-					metrics = append(metrics, prometheus.MustNewConstMetric(securityDataInformation.desc, prometheus.GaugeValue, float64(*value), host, eoj))
+					metrics = append(metrics, prometheus.MustNewConstMetric(securityDataInformation.desc, prometheus.GaugeValue, float64(*value)))
 				}
-				return superClass.appendSamples(metrics, reading.SuperClass, host, eoj)
+				return superClass.appendSamples(metrics, reading.SuperClass)
 			},
 		),
 	}

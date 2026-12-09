@@ -22,7 +22,7 @@ func (c *instanceCollector) metricDescriptors() []metricDescriptor {
 
 func assertPublishedMetrics[T any, C testCollector](
 	t *testing.T,
-	build func(context.Context, func(context.Context, string, echonetlite.EOJ) (*T, error), []echonetlite.Instance) C,
+	build func(context.Context, func(context.Context, string, echonetlite.EOJ) (*T, error), echonetlite.Instance) C,
 	class uint16,
 	wantClassShortName string,
 	reading *T,
@@ -32,7 +32,7 @@ func assertPublishedMetrics[T any, C testCollector](
 	deviceInstance := echonetlite.NewInstance("192.0.2.10", echonetlite.EOJ{byte(class >> 8), byte(class), 1})
 	c := build(t.Context(), func(context.Context, string, echonetlite.EOJ) (*T, error) {
 		return reading, nil
-	}, []echonetlite.Instance{deviceInstance})
+	}, deviceInstance)
 
 	wantCommonMetrics := fmt.Sprintf(`
 # HELP echonetlite_collector_success Whether the last collection was successful (1 for success, 0 for failure).

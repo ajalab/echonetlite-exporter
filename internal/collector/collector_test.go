@@ -19,14 +19,14 @@ func TestCollectorsPublishSuccessInSameRegistry(t *testing.T) {
 		func(context.Context, string, echonetlite.EOJ) (*echonetlite.GasMeter, error) {
 			return &echonetlite.GasMeter{CumulativeGasConsumption: 100}, nil
 		},
-		[]echonetlite.Instance{gasMeter},
+		gasMeter,
 	)
 	wattHourCollector := NewWattHourMeterCollector(
 		t.Context(),
 		func(context.Context, string, echonetlite.EOJ) (*echonetlite.WattHourMeter, error) {
 			return nil, errors.New("required property unavailable")
 		},
-		[]echonetlite.Instance{wattHourMeter},
+		wattHourMeter,
 	)
 	registry := prometheus.NewPedanticRegistry()
 	registry.MustRegister(gasCollector, wattHourCollector)
@@ -50,25 +50,27 @@ func TestCollectorReadsOnEveryScrapeAndOmitsMetricsForFailedInstances(t *testing
 	}
 	firstValue, secondValue := new(float64(0)), new(float64(42))
 	var firstErr error
-	valueDesc := prometheus.NewDesc("test_reading", "Test reading.", instanceLabels, nil)
-	c := newInstanceCollector(t.Context(), []echonetlite.Instance{first, second}, []metricDescriptor{{desc: valueDesc}},
-		func(_ context.Context, _ string, eoj echonetlite.EOJ) (*reading, error) {
-			if eoj == first.EOJ() {
-				return &reading{value: firstValue}, firstErr
-			}
-			return &reading{value: secondValue}, nil
-		},
-		func(deviceInstance echonetlite.Instance, reading *reading) []prometheus.Metric {
-			if reading.value == nil {
-				return nil
-			}
-			return []prometheus.Metric{
-				prometheus.MustNewConstMetric(valueDesc, prometheus.GaugeValue, *reading.value, deviceInstance.Host(), deviceInstance.EOJ().String()),
-			}
-		},
-	)
+	newCollector := func(deviceInstance echonetlite.Instance) *instanceCollector {
+		valueDesc := prometheus.NewDesc("test_reading", "Test reading.", nil, newInstanceLabels(deviceInstance))
+		return newInstanceCollector(t.Context(), deviceInstance, []metricDescriptor{{desc: valueDesc}},
+			func(_ context.Context, _ string, eoj echonetlite.EOJ) (*reading, error) {
+				if eoj == first.EOJ() {
+					return &reading{value: firstValue}, firstErr
+				}
+				return &reading{value: secondValue}, nil
+			},
+			func(reading *reading) []prometheus.Metric {
+				if reading.value == nil {
+					return nil
+				}
+				return []prometheus.Metric{
+					prometheus.MustNewConstMetric(valueDesc, prometheus.GaugeValue, *reading.value),
+				}
+			},
+		)
+	}
 	registry := prometheus.NewPedanticRegistry()
-	registry.MustRegister(c)
+	registry.MustRegister(newCollector(first), newCollector(second))
 
 	const value = "test_reading"
 	const status = "echonetlite_collector_success"

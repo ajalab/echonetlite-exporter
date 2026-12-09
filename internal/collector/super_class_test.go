@@ -25,7 +25,7 @@ func TestSuperClassMetricsAcrossClasses(t *testing.T) {
 				Manufacturer:    manufacturer,
 				ProductCode:     new("ABC-123"),
 			}}, nil
-		}, []echonetlite.Instance{gasMeter},
+		}, gasMeter,
 	)
 	wattHour := NewWattHourMeterCollector(
 		t.Context(),
@@ -36,7 +36,7 @@ func TestSuperClassMetricsAcrossClasses(t *testing.T) {
 				FaultStatus:     new(uint8(0x42)),
 				Manufacturer:    manufacturer,
 			}}, nil
-		}, []echonetlite.Instance{wattHourMeter},
+		}, wattHourMeter,
 	)
 	registry := prometheus.NewPedanticRegistry()
 	registry.MustRegister(gas, wattHour)

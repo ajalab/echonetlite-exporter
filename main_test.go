@@ -12,6 +12,26 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 )
 
+func TestNewDeviceInstanceCollectorsRegistersEachSupportedInstance(t *testing.T) {
+	deviceInstances := map[echonetlite.Instance]struct{}{
+		echonetlite.NewInstance("192.0.2.10", echonetlite.EOJ{0x02, 0x82, 0x01}): {},
+		echonetlite.NewInstance("192.0.2.10", echonetlite.EOJ{0x02, 0x82, 0x02}): {},
+		echonetlite.NewInstance("192.0.2.11", echonetlite.EOJ{0x02, 0x82, 0x01}): {},
+		echonetlite.NewInstance("192.0.2.10", echonetlite.EOJ{0x02, 0x80, 0x01}): {},
+		echonetlite.NewInstance("192.0.2.10", echonetlite.EOJ{0x0E, 0xF0, 0x01}): {},
+	}
+	collectors := newDeviceInstanceCollectors(t.Context(), nil, deviceInstances)
+	if got := len(collectors); got != 4 {
+		t.Fatalf("got %d collectors, want 4", got)
+	}
+	registry := prometheus.NewPedanticRegistry()
+	for _, c := range collectors {
+		if err := registry.Register(c); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
 func TestMetricsHandlerCancelsInstanceReadForEachScrape(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		deviceInstance := echonetlite.NewInstance("192.0.2.10", echonetlite.EOJ{0x02, 0x82, 0x01})
@@ -24,7 +44,7 @@ func TestMetricsHandlerCancelsInstanceReadForEachScrape(t *testing.T) {
 					<-ctx.Done()
 					return nil, ctx.Err()
 				},
-				[]echonetlite.Instance{deviceInstance},
+				deviceInstance,
 			)}
 		})
 		for range 2 {
