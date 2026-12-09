@@ -20,12 +20,11 @@ func NewWattHourMeterCollector(
 ) *WattHourMeterCollector {
 	cumulativeElectricEnergy := buildMetricDescriptor(
 		echonetlite.EPCCumulativeElectricEnergy,
-		"cumulativeElectricEnergy", "joules", cumulativeReading,
 		"echonetlite_watt_hour_meter_electric_energy_joules_total",
 		"Cumulative amounts of electric energy measurement value",
 		"", nil, deviceInstance,
 	)
-	descs := []metricDescriptor{cumulativeElectricEnergy}
+	descs := []*prometheus.Desc{cumulativeElectricEnergy}
 	superClass := newSuperClassMetrics(deviceInstance)
 	descs = append(descs, superClass.descriptors()...)
 	return &WattHourMeterCollector{
@@ -33,7 +32,7 @@ func NewWattHourMeterCollector(
 			func(reading *echonetlite.WattHourMeter) []prometheus.Metric {
 
 				metrics := []prometheus.Metric{
-					prometheus.MustNewConstMetric(cumulativeElectricEnergy.desc, prometheus.CounterValue, float64(reading.CumulativeElectricEnergy)*reading.CumulativeAmountsOfElectricEnergyUnit*joulesPerKilowattHour),
+					prometheus.MustNewConstMetric(cumulativeElectricEnergy, prometheus.CounterValue, float64(reading.CumulativeElectricEnergy)*reading.CumulativeAmountsOfElectricEnergyUnit*joulesPerKilowattHour),
 				}
 				return superClass.appendSamples(metrics, reading.SuperClass)
 			},

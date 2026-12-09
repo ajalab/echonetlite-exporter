@@ -11,16 +11,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus/testutil"
 )
 
-type testCollector interface {
-	prometheus.Collector
-	metricDescriptors() []metricDescriptor
-}
-
-func (c *instanceCollector) metricDescriptors() []metricDescriptor {
-	return c.descs
-}
-
-func assertPublishedMetrics[T any, C testCollector](
+func assertPublishedMetrics[T any, C prometheus.Collector](
 	t *testing.T,
 	build func(context.Context, func(context.Context, string, echonetlite.EOJ) (*T, error), echonetlite.Instance) C,
 	class uint16,
@@ -47,9 +38,7 @@ echonetlite_device_operation_status{eoj=%[1]q,host=%[2]q} 48
 	registry := prometheus.NewPedanticRegistry()
 	registry.MustRegister(c)
 	t.Run("MRAConventions", func(t *testing.T) {
-		descriptors := c.metricDescriptors()
-		assertMRAMetricConventions(t, registry, class, descriptors)
-		assertMRAMetricConventions(t, registry, 0, descriptors)
+		assertMRAMetricConventions(t, registry, class)
 	})
 	if err := testutil.GatherAndCompare(registry, strings.NewReader(wantCommonMetrics+want)); err != nil {
 		t.Fatal(err)

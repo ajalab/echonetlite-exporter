@@ -20,17 +20,16 @@ func NewWaterFlowMeterCollector(
 ) *WaterFlowMeterCollector {
 	cumulativeFlowingWater := buildMetricDescriptor(
 		echonetlite.EPCCumulativeFlowingWater,
-		"cumulativeFlowingWater", "cubic_meters", cumulativeReading,
 		"echonetlite_water_flow_meter_flowing_water_cubic_meters_total",
 		"Measured cumulative amount of flowing water",
 		"", nil, deviceInstance,
 	)
 	const prefix = "echonetlite_water_flow_meter_"
-	abnormalDetection := buildMetricDescriptor(0xE3, "abnormalDetection", "", gaugeReading,
+	abnormalDetection := buildMetricDescriptor(0xE3,
 		prefix+"abnormal_detection", "Detection of abnormal value in metering data", `{"65":"Detected","66":"Not detected"}`, nil, deviceInstance)
-	securityDataInformation := buildMetricDescriptor(0xE4, "securityDataInformation", "", gaugeReading,
+	securityDataInformation := buildMetricDescriptor(0xE4,
 		prefix+"security_data_information", "Security data information", "", nil, deviceInstance)
-	descs := []metricDescriptor{
+	descs := []*prometheus.Desc{
 		cumulativeFlowingWater,
 		abnormalDetection,
 		securityDataInformation,
@@ -42,14 +41,14 @@ func NewWaterFlowMeterCollector(
 			func(reading *echonetlite.WaterFlowMeter) []prometheus.Metric {
 
 				metrics := []prometheus.Metric{
-					prometheus.MustNewConstMetric(cumulativeFlowingWater.desc, prometheus.CounterValue, float64(reading.CumulativeFlowingWater)*reading.UnitForCumulativeFlowingWater),
+					prometheus.MustNewConstMetric(cumulativeFlowingWater, prometheus.CounterValue, float64(reading.CumulativeFlowingWater)*reading.UnitForCumulativeFlowingWater),
 				}
 
 				if value := reading.AbnormalDetection; value != nil {
-					metrics = append(metrics, prometheus.MustNewConstMetric(abnormalDetection.desc, prometheus.GaugeValue, float64(*value)))
+					metrics = append(metrics, prometheus.MustNewConstMetric(abnormalDetection, prometheus.GaugeValue, float64(*value)))
 				}
 				if value := reading.SecurityDataInformation; value != nil {
-					metrics = append(metrics, prometheus.MustNewConstMetric(securityDataInformation.desc, prometheus.GaugeValue, float64(*value)))
+					metrics = append(metrics, prometheus.MustNewConstMetric(securityDataInformation, prometheus.GaugeValue, float64(*value)))
 				}
 				return superClass.appendSamples(metrics, reading.SuperClass)
 			},

@@ -13,27 +13,9 @@ import (
 type instanceCollector struct {
 	ctx            context.Context
 	deviceInstance echonetlite.Instance
-	descs          []metricDescriptor
+	descs          []*prometheus.Desc
 	successDesc    *prometheus.Desc
 	read           func(context.Context) ([]prometheus.Metric, error)
-}
-
-type metricReading int
-
-const (
-	// gaugeReading covers values such as states and settings without a reading qualifier.
-	gaugeReading metricReading = iota
-	instantaneousReading
-	cumulativeReading
-)
-
-// metricDescriptor identifies a Prometheus metric and its source property, when applicable.
-type metricDescriptor struct {
-	desc              *prometheus.Desc
-	name              string
-	propertyShortName string
-	unit              string
-	reading           metricReading
 }
 
 func newInstanceLabels(deviceInstance echonetlite.Instance) prometheus.Labels {
@@ -43,25 +25,17 @@ func newInstanceLabels(deviceInstance echonetlite.Instance) prometheus.Labels {
 // stateValues is a JSON object mapping exported state codes to MRA descriptions.
 func buildMetricDescriptor(
 	epc uint8,
-	propertyShortName, unit string,
-	reading metricReading,
 	name, propertyNameEN, stateValues string,
 	variableLabels []string,
 	deviceInstance echonetlite.Instance,
-) metricDescriptor {
+) *prometheus.Desc {
 	help := propertyNameEN + "."
 	if stateValues != "" {
 		help += " values=" + stateValues
 	}
 	help += fmt.Sprintf(" EPC=0x%02X", epc)
 
-	return metricDescriptor{
-		desc:              prometheus.NewDesc(name, help, variableLabels, newInstanceLabels(deviceInstance)),
-		name:              name,
-		propertyShortName: propertyShortName,
-		unit:              unit,
-		reading:           reading,
-	}
+	return prometheus.NewDesc(name, help, variableLabels, newInstanceLabels(deviceInstance))
 }
 
 const (
@@ -72,7 +46,7 @@ const (
 func newInstanceCollector[T any](
 	ctx context.Context,
 	deviceInstance echonetlite.Instance,
-	descs []metricDescriptor,
+	descs []*prometheus.Desc,
 	get func(context.Context, string, echonetlite.EOJ) (*T, error),
 	toMetrics func(*T) []prometheus.Metric,
 ) *instanceCollector {
@@ -98,7 +72,7 @@ func newInstanceCollector[T any](
 func (c *instanceCollector) Describe(ch chan<- *prometheus.Desc) {
 	ch <- c.successDesc
 	for _, desc := range c.descs {
-		ch <- desc.desc
+		ch <- desc
 	}
 }
 
