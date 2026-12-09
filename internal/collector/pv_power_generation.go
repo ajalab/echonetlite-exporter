@@ -23,41 +23,40 @@ func NewPVPowerGenerationCollector(
 		"instantaneousElectricPowerGeneration", "watts", instantaneousReading,
 		"echonetlite_pv_power_generation_electric_power_generation_watts",
 		"Measured instantaneous amount of electricity generated",
-		"", nil, deviceInstance, "",
+		"", nil, deviceInstance,
 	)
 	cumulativeElectricEnergyOfGeneration := buildMetricDescriptor(
 		echonetlite.EPCCumulativeElectricEnergyOfGeneration,
 		"cumulativeElectricEnergyOfGeneration", "joules", cumulativeReading,
 		"echonetlite_pv_power_generation_electric_energy_of_generation_joules_total",
 		"Measured cumulative amount of electric energy generated",
-		"", nil, deviceInstance, "",
+		"", nil, deviceInstance,
 	)
-	const classShortName = "pv_power_generation"
-	prefix := "echonetlite_" + classShortName + "_"
+	const prefix = "echonetlite_pv_power_generation_"
 	outputPowerControl1 := buildMetricDescriptor(0xA0, "outputPowerControl1", "ratio", gaugeReading,
-		prefix+"output_power_control1_ratio", "Output power control setting 1", "", nil, deviceInstance, "")
+		prefix+"output_power_control1_ratio", "Output power control setting 1", "", nil, deviceInstance)
 	outputPowerControl2 := buildMetricDescriptor(0xA1, "outputPowerControl2", "watts", gaugeReading,
-		prefix+"output_power_control2_watts", "Output power control setting 2", "", nil, deviceInstance, "")
+		prefix+"output_power_control2_watts", "Output power control setting 2", "", nil, deviceInstance)
 	upperLimitClip := buildMetricDescriptor(0xB4, "upperLimitClip", "watts", gaugeReading,
-		prefix+"upper_limit_clip_watts", "Upper limit clip setting value", "", nil, deviceInstance, "")
+		prefix+"upper_limit_clip_watts", "Upper limit clip setting value", "", nil, deviceInstance)
 	approvedCapacity := buildMetricDescriptor(0xC3, "approvedCapacity", "watts", gaugeReading,
-		prefix+"approved_capacity_watts", "Capacity approved by equipment", "", nil, deviceInstance, "")
+		prefix+"approved_capacity_watts", "Capacity approved by equipment", "", nil, deviceInstance)
 	powerSystemInterconnectionStatus := buildMetricDescriptor(0xD0, "powerSystemInterconnectionStatus", "", gaugeReading,
-		prefix+"power_system_interconnection_status", "System-interconnected type", `{"0":"System-interconnected type (reverse power flow acceptable)","1":"Independent type","2":"System-interconnected type (reverse power flow not acceptable)","3":"Unknown"}`, nil, deviceInstance, "")
+		prefix+"power_system_interconnection_status", "System-interconnected type", `{"0":"System-interconnected type (reverse power flow acceptable)","1":"Independent type","2":"System-interconnected type (reverse power flow not acceptable)","3":"Unknown"}`, nil, deviceInstance)
 	outputPowerRestraintStatus := buildMetricDescriptor(0xD1, "outputPowerRestraintStatus", "", gaugeReading,
-		prefix+"output_power_restraint_status", "Output power restraint status", `{"65":"Ongoing restraint (output power control)","66":"Ongoing restraint (except output power control)","67":"Ongoing restraint (reason for restraint is unknown)","68":"Not restraining","69":"Unknown"}`, nil, deviceInstance, "")
+		prefix+"output_power_restraint_status", "Output power restraint status", `{"65":"Ongoing restraint (output power control)","66":"Ongoing restraint (except output power control)","67":"Ongoing restraint (reason for restraint is unknown)","68":"Not restraining","69":"Unknown"}`, nil, deviceInstance)
 	cumulativeElectricEnergySold := buildMetricDescriptor(0xE3, "cumulativeElectricEnergySold", "joules", cumulativeReading,
-		prefix+"electric_energy_sold_joules_total", "Measured cumulative amount of electric energy sold", "", nil, deviceInstance, "")
+		prefix+"electric_energy_sold_joules_total", "Measured cumulative amount of electric energy sold", "", nil, deviceInstance)
 	powerGenerationOutputLimit1 := buildMetricDescriptor(0xE5, "powerGenerationOutputLimit1", "ratio", gaugeReading,
-		prefix+"power_generation_output_limit1_ratio", "Power generation output limit setting 1", "", nil, deviceInstance, "")
+		prefix+"power_generation_output_limit1_ratio", "Power generation output limit setting 1", "", nil, deviceInstance)
 	powerGenerationOutputLimit2 := buildMetricDescriptor(0xE6, "powerGenerationOutputLimit2", "watts", gaugeReading,
-		prefix+"power_generation_output_limit2_watts", "Power generation output limit setting 2", "", nil, deviceInstance, "")
+		prefix+"power_generation_output_limit2_watts", "Power generation output limit setting 2", "", nil, deviceInstance)
 	limitElectricEnergySold := buildMetricDescriptor(0xE7, "limitElectricEnergySold", "watts", gaugeReading,
-		prefix+"limit_electric_energy_sold_watts", "Limit setting for the amount of electricity sold", "", nil, deviceInstance, "")
+		prefix+"limit_electric_energy_sold_watts", "Limit setting for the amount of electricity sold", "", nil, deviceInstance)
 	ratedElectricPowerOfgeneration := buildMetricDescriptor(0xE8, "ratedElectricPowerOfgeneration", "watts", gaugeReading,
-		prefix+"rated_electric_power_ofgeneration_watts", "Rated power generation output (System-interconnected)", "", nil, deviceInstance, "")
+		prefix+"rated_electric_power_ofgeneration_watts", "Rated power generation output (System-interconnected)", "", nil, deviceInstance)
 	ratedElectricPowerOfgenerationIndependent := buildMetricDescriptor(0xE9, "ratedElectricPowerOfgenerationIndependent", "watts", gaugeReading,
-		prefix+"rated_electric_power_ofgeneration_independent_watts", "Rated power generation output (Independent)", "", nil, deviceInstance, "")
+		prefix+"rated_electric_power_ofgeneration_independent_watts", "Rated power generation output (Independent)", "", nil, deviceInstance)
 	descs := []metricDescriptor{
 		instantaneousElectricPowerGeneration, cumulativeElectricEnergyOfGeneration,
 		outputPowerControl1,
@@ -65,7 +64,7 @@ func NewPVPowerGenerationCollector(
 		cumulativeElectricEnergySold, powerGenerationOutputLimit1, powerGenerationOutputLimit2, limitElectricEnergySold, ratedElectricPowerOfgeneration,
 		ratedElectricPowerOfgenerationIndependent,
 	}
-	superClass := newSuperClassMetrics(classShortName, deviceInstance)
+	superClass := newSuperClassMetrics(deviceInstance)
 	descs = append(descs, superClass.descriptors()...)
 	return &PVPowerGenerationCollector{
 		instanceCollector: newInstanceCollector(ctx, deviceInstance, descs, get,

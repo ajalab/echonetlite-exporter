@@ -33,5 +33,5 @@ echonetlite_hybrid_water_heater_tank_capacity_cubic_meters{eoj="02A601",host="19
 # TYPE echonetlite_hybrid_water_heater_water_heating_status gauge
 echonetlite_hybrid_water_heater_water_heating_status{eoj="02A601",host="192.0.2.10"} 65
 `
-	assertPublishedMetrics(t, NewHybridWaterHeaterCollector, echonetlite.ClassHybridWaterHeater, "hybrid_water_heater", reading, want)
+	assertPublishedMetrics(t, NewHybridWaterHeaterCollector, echonetlite.ClassHybridWaterHeater, reading, want)
 }

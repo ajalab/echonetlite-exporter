@@ -25,39 +25,37 @@ const (
 	deviceInfoMetricName = commonDevicePrefix + "info"
 )
 
-func newSuperClassMetrics(classShortName string, deviceInstance echonetlite.Instance) superClassMetrics {
-	infoLabels := newInstanceLabels(deviceInstance)
-	infoLabels["class"] = classShortName
+func newSuperClassMetrics(deviceInstance echonetlite.Instance) superClassMetrics {
 	return superClassMetrics{
 		info: metricDescriptor{
 			name: deviceInfoMetricName,
 			desc: prometheus.NewDesc(deviceInfoMetricName,
 				"Standard version information (EPC=0x82), Manufacturer code (EPC=0x8A), and Product code (EPC=0x8C).",
-				[]string{"appendix_version", "manufacturer_code", "product_code"}, infoLabels),
+				[]string{"appendix_version", "manufacturer_code", "product_code"}, newInstanceLabels(deviceInstance)),
 		},
 		operationStatus: buildMetricDescriptor(echonetlite.EPCOperationStatus, "operationStatus", "", gaugeReading,
-			commonDevicePrefix+"operation_status", "Operation status", `{"48":"ON","49":"OFF"}`, nil, deviceInstance, classShortName),
+			commonDevicePrefix+"operation_status", "Operation status", `{"48":"ON","49":"OFF"}`, nil, deviceInstance),
 		instantaneousElectricPowerConsumption: buildMetricDescriptor(echonetlite.EPCInstantaneousElectricPowerConsumption, "instantaneousElectricPowerConsumption", "watts", instantaneousReading,
-			commonDevicePrefix+"electric_power_consumption_watts", "Measured instantaneous power consumption", "", nil, deviceInstance, classShortName),
+			commonDevicePrefix+"electric_power_consumption_watts", "Measured instantaneous power consumption", "", nil, deviceInstance),
 		consumedCumulativeElectricEnergy: buildMetricDescriptor(echonetlite.EPCConsumedCumulativeElectricEnergy, "consumedCumulativeElectricEnergy", "joules", cumulativeReading,
-			commonDevicePrefix+"consumed_electric_energy_joules_total", "Measured cumulative electric energy consumption", "", nil, deviceInstance, classShortName),
+			commonDevicePrefix+"consumed_electric_energy_joules_total", "Measured cumulative electric energy consumption", "", nil, deviceInstance),
 		currentLimit: buildMetricDescriptor(echonetlite.EPCCurrentLimit, "currentLimit", "ratio", gaugeReading,
-			commonDevicePrefix+"current_limit_ratio", "Current limit setting", "", nil, deviceInstance, classShortName),
+			commonDevicePrefix+"current_limit_ratio", "Current limit setting", "", nil, deviceInstance),
 		faultStatus: buildMetricDescriptor(echonetlite.EPCFaultStatus, "faultStatus", "", gaugeReading,
-			commonDevicePrefix+"fault_status", "Fault status", `{"65":"Fault occurred.","66":"No fault has occurred."}`, nil, deviceInstance, classShortName),
+			commonDevicePrefix+"fault_status", "Fault status", `{"65":"Fault occurred.","66":"No fault has occurred."}`, nil, deviceInstance),
 		faultDescription: buildMetricDescriptor(echonetlite.EPCFaultDescription, "faultDescription", "", gaugeReading,
 			commonDevicePrefix+"fault_description", "Fault description", `{"0":"No fault","1":"Faults that can be recovered from by turn off the power or unplug and reoperate.","2":"Faults that can be recovered from by pressing the reset button.",`+
 				`"3":"Device set incorrectly","4":"Supply","5":"Cleaning (filters, etc.)",`+
 				`"6":"Changing the battery","7":"Recover operation no required","9":"User-definable domain 1",`+
 				`"10...19":"Abnormal event or the tripping of a safety device.","20...29":"Fault in a switch","30...59":"Fault in the sensor system",`+
 				`"60...89":"Fault in a component such as an actuator.","90...110":"Fault in a control circuit board.","111...1000":"User-definable domain 2",`+
-				`"1001":"Repair location unknown","1023":"Fault"}`, nil, deviceInstance, classShortName),
+				`"1001":"Repair location unknown","1023":"Fault"}`, nil, deviceInstance),
 		powerSaving: buildMetricDescriptor(echonetlite.EPCPowerSaving, "powerSaving", "", gaugeReading,
-			commonDevicePrefix+"power_saving", "Power-saving operation setting", `{"65":"Power saving Operation","66":"Normal Operation"}`, nil, deviceInstance, classShortName),
+			commonDevicePrefix+"power_saving", "Power-saving operation setting", `{"65":"Power saving Operation","66":"Normal Operation"}`, nil, deviceInstance),
 		powerLimit: buildMetricDescriptor(echonetlite.EPCPowerLimit, "powerLimit", "watts", gaugeReading,
-			commonDevicePrefix+"power_limit_watts", "Power limit setting", "", nil, deviceInstance, classShortName),
+			commonDevicePrefix+"power_limit_watts", "Power limit setting", "", nil, deviceInstance),
 		hourMeter: buildMetricDescriptor(echonetlite.EPCHourMeter, "hourMeter", "seconds", cumulativeReading,
-			commonDevicePrefix+"hour_meter_seconds_total", "Cumulative operating time", "", nil, deviceInstance, classShortName),
+			commonDevicePrefix+"hour_meter_seconds_total", "Cumulative operating time", "", nil, deviceInstance),
 	}
 }
 

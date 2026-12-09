@@ -24,7 +24,7 @@
 ## Prometheus metrics
 
 - Follow the conventions for metric names, types, and `HELP` text enforced by the [MRA metric convention tests](internal/collector/metric_conventions_test.go).
-- Use `echonetlite_device_<device_object_property>` for superclass metrics. Label those series with `host`, `eoj`, and `class`, using the same MRA class `shortName` in `snake_case` as in class-specific metric names.
+- Use `echonetlite_device_<device_object_property>` for superclass metrics. Label those series with `host` and `eoj`.
 - Append a Prometheus base-unit suffix to metrics with units, such as `_watts`, `_joules`, `_celsius`, or `_cubic_meters`.
 - Omit the unit suffix for dimensionless states.
 - Export raw ECHONET Lite enumeration codes as numeric samples.

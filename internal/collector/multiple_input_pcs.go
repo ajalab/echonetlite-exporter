@@ -23,31 +23,30 @@ func NewMultipleInputPCSCollector(
 		"instantaneousElectricPower", "watts", instantaneousReading,
 		"echonetlite_multiple_input_pcs_electric_power_watts",
 		"Measured instantaneous electric power",
-		"", nil, deviceInstance, "",
+		"", nil, deviceInstance,
 	)
 	normalDirectionElectricEnergy := buildMetricDescriptor(
 		echonetlite.EPCMultipleInputPCSNormalDirectionElectricEnergy,
 		"normalDirectionElectricEnergy", "joules", cumulativeReading,
 		"echonetlite_multiple_input_pcs_normal_direction_electric_energy_joules_total",
 		"Measured cumulative amount of electric energy (normal direction)",
-		"", nil, deviceInstance, "",
+		"", nil, deviceInstance,
 	)
 	reverseDirectionElectricEnergy := buildMetricDescriptor(
 		echonetlite.EPCMultipleInputPCSReverseDirectionElectricEnergy,
 		"reverseDirectionElectricEnergy", "joules", cumulativeReading,
 		"echonetlite_multiple_input_pcs_reverse_direction_electric_energy_joules_total",
 		"Measured cumulative amount of electric energy (reverse direction)",
-		"", nil, deviceInstance, "",
+		"", nil, deviceInstance,
 	)
-	const classShortName = "multiple_input_pcs"
-	prefix := "echonetlite_" + classShortName + "_"
+	const prefix = "echonetlite_multiple_input_pcs_"
 	powerSystemInterconnectionStatus := buildMetricDescriptor(0xD0, "powerSystemInterconnectionStatus", "", gaugeReading,
-		prefix+"power_system_interconnection_status", "System interconnection status", `{"0":"System-interconnected type (reverse power flow acceptable)","1":"Independent type","2":"System-interconnected type (reverse power flow not acceptable)"}`, nil, deviceInstance, "")
+		prefix+"power_system_interconnection_status", "System interconnection status", `{"0":"System-interconnected type (reverse power flow acceptable)","1":"Independent type","2":"System-interconnected type (reverse power flow not acceptable)"}`, nil, deviceInstance)
 	descs := []metricDescriptor{
 		instantaneousElectricPower, normalDirectionElectricEnergy, reverseDirectionElectricEnergy,
 		powerSystemInterconnectionStatus,
 	}
-	superClass := newSuperClassMetrics(classShortName, deviceInstance)
+	superClass := newSuperClassMetrics(deviceInstance)
 	descs = append(descs, superClass.descriptors()...)
 	return &MultipleInputPCSCollector{
 		instanceCollector: newInstanceCollector(ctx, deviceInstance, descs, get,

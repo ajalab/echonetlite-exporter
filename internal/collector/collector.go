@@ -41,7 +41,6 @@ func newInstanceLabels(deviceInstance echonetlite.Instance) prometheus.Labels {
 }
 
 // stateValues is a JSON object mapping exported state codes to MRA descriptions.
-// classShortName sets the class label on superclass metrics.
 func buildMetricDescriptor(
 	epc uint8,
 	propertyShortName, unit string,
@@ -49,7 +48,6 @@ func buildMetricDescriptor(
 	name, propertyNameEN, stateValues string,
 	variableLabels []string,
 	deviceInstance echonetlite.Instance,
-	classShortName string,
 ) metricDescriptor {
 	help := propertyNameEN + "."
 	if stateValues != "" {
@@ -57,13 +55,8 @@ func buildMetricDescriptor(
 	}
 	help += fmt.Sprintf(" EPC=0x%02X", epc)
 
-	constLabels := newInstanceLabels(deviceInstance)
-	if classShortName != "" {
-		constLabels["class"] = classShortName
-	}
-
 	return metricDescriptor{
-		desc:              prometheus.NewDesc(name, help, variableLabels, constLabels),
+		desc:              prometheus.NewDesc(name, help, variableLabels, newInstanceLabels(deviceInstance)),
 		name:              name,
 		propertyShortName: propertyShortName,
 		unit:              unit,

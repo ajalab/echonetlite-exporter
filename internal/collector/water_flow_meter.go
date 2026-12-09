@@ -23,20 +23,19 @@ func NewWaterFlowMeterCollector(
 		"cumulativeFlowingWater", "cubic_meters", cumulativeReading,
 		"echonetlite_water_flow_meter_flowing_water_cubic_meters_total",
 		"Measured cumulative amount of flowing water",
-		"", nil, deviceInstance, "",
+		"", nil, deviceInstance,
 	)
-	const classShortName = "water_flow_meter"
-	prefix := "echonetlite_" + classShortName + "_"
+	const prefix = "echonetlite_water_flow_meter_"
 	abnormalDetection := buildMetricDescriptor(0xE3, "abnormalDetection", "", gaugeReading,
-		prefix+"abnormal_detection", "Detection of abnormal value in metering data", `{"65":"Detected","66":"Not detected"}`, nil, deviceInstance, "")
+		prefix+"abnormal_detection", "Detection of abnormal value in metering data", `{"65":"Detected","66":"Not detected"}`, nil, deviceInstance)
 	securityDataInformation := buildMetricDescriptor(0xE4, "securityDataInformation", "", gaugeReading,
-		prefix+"security_data_information", "Security data information", "", nil, deviceInstance, "")
+		prefix+"security_data_information", "Security data information", "", nil, deviceInstance)
 	descs := []metricDescriptor{
 		cumulativeFlowingWater,
 		abnormalDetection,
 		securityDataInformation,
 	}
-	superClass := newSuperClassMetrics(classShortName, deviceInstance)
+	superClass := newSuperClassMetrics(deviceInstance)
 	descs = append(descs, superClass.descriptors()...)
 	return &WaterFlowMeterCollector{
 		instanceCollector: newInstanceCollector(ctx, deviceInstance, descs, get,

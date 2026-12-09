@@ -23,10 +23,10 @@ func NewWattHourMeterCollector(
 		"cumulativeElectricEnergy", "joules", cumulativeReading,
 		"echonetlite_watt_hour_meter_electric_energy_joules_total",
 		"Cumulative amounts of electric energy measurement value",
-		"", nil, deviceInstance, "",
+		"", nil, deviceInstance,
 	)
 	descs := []metricDescriptor{cumulativeElectricEnergy}
-	superClass := newSuperClassMetrics("watt_hour_meter", deviceInstance)
+	superClass := newSuperClassMetrics(deviceInstance)
 	descs = append(descs, superClass.descriptors()...)
 	return &WattHourMeterCollector{
 		instanceCollector: newInstanceCollector(ctx, deviceInstance, descs, get,

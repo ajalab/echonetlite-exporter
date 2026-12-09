@@ -25,45 +25,44 @@ func NewPowerDistributionBoardMeteringCollector(
 		"instantaneousElectricPowerListSimplex", "watts", instantaneousReading,
 		"echonetlite_power_distribution_board_metering_electric_power_list_simplex_watts",
 		"Measured instantaneous power consumption list (simplex)",
-		"", labels, deviceInstance, "",
+		"", labels, deviceInstance,
 	)
 	cumulativeElectricEnergyListSimplex := buildMetricDescriptor(
 		echonetlite.EPCCumulativeElectricEnergyListSimplex,
 		"cumulativeElectricEnergyListSimplex", "joules", cumulativeReading,
 		"echonetlite_power_distribution_board_metering_electric_energy_list_simplex_joules_total",
 		"Measured cumulative amount of electric power consumption list (simplex)",
-		"", labels, deviceInstance, "",
+		"", labels, deviceInstance,
 	)
-	const classShortName = "power_distribution_board_metering"
-	prefix := "echonetlite_" + classShortName + "_"
+	const prefix = "echonetlite_power_distribution_board_metering_"
 	masterRatedCapacity := buildMetricDescriptor(0xB0, "masterRatedCapacity", "amperes", gaugeReading,
-		prefix+"master_rated_capacity_amperes", "Master rated capacity", "", nil, deviceInstance, "")
+		prefix+"master_rated_capacity_amperes", "Master rated capacity", "", nil, deviceInstance)
 	numberOfMeasurementChannelsSimplex := buildMetricDescriptor(0xB1, "numberOfMeasurementChannelsSimplex", "", gaugeReading,
-		prefix+"number_of_measurement_channels_simplex", "Number of measurement channels (simplex)", "", nil, deviceInstance, "")
+		prefix+"number_of_measurement_channels_simplex", "Number of measurement channels (simplex)", "", nil, deviceInstance)
 	numberOfMeasurementChannelsDuplex := buildMetricDescriptor(0xB8, "numberOfMeasurementChannelsDuplex", "", gaugeReading,
-		prefix+"number_of_measurement_channels_duplex", "Number of measurement channels (duplex)", "", nil, deviceInstance, "")
+		prefix+"number_of_measurement_channels_duplex", "Number of measurement channels (duplex)", "", nil, deviceInstance)
 	normalDirectionCumulativeElectricEnergy := buildMetricDescriptor(0xC0, "normalDirectionCumulativeElectricEnergy", "joules", cumulativeReading,
-		prefix+"normal_direction_electric_energy_joules_total", "Measured cumulative amount of electric energy (normal direction)", "", nil, deviceInstance, "")
+		prefix+"normal_direction_electric_energy_joules_total", "Measured cumulative amount of electric energy (normal direction)", "", nil, deviceInstance)
 	reverseDirectionCumulativeElectricEnergy := buildMetricDescriptor(0xC1, "reverseDirectionCumulativeElectricEnergy", "joules", cumulativeReading,
-		prefix+"reverse_direction_electric_energy_joules_total", "Measured cumulative amount of electric energy (reverse direction)", "", nil, deviceInstance, "")
+		prefix+"reverse_direction_electric_energy_joules_total", "Measured cumulative amount of electric energy (reverse direction)", "", nil, deviceInstance)
 	instantaneousElectricPower := buildMetricDescriptor(0xC6, "instantaneousElectricPower", "watts", instantaneousReading,
-		prefix+"electric_power_watts", "Measured instantaneous amount of electric energy", "", nil, deviceInstance, "")
+		prefix+"electric_power_watts", "Measured instantaneous amount of electric energy", "", nil, deviceInstance)
 	phaseLabels := []string{"phase"}
 	channelPhaseLabels := []string{"channel", "phase"}
 	directionLabels := []string{"channel", "direction"}
 	voltageLabels := []string{"line_pair"}
 	instantaneousCurrentListSimplex := buildMetricDescriptor(0xB5, "instantaneousCurrentListSimplex", "amperes", instantaneousReading,
-		prefix+"current_list_simplex_amperes", "Measured instantaneous current list (simplex)", "", channelPhaseLabels, deviceInstance, "")
+		prefix+"current_list_simplex_amperes", "Measured instantaneous current list (simplex)", "", channelPhaseLabels, deviceInstance)
 	cumulativeElectricEnergyListDuplex := buildMetricDescriptor(0xBA, "cumulativeElectricEnergyListDuplex", "joules", cumulativeReading,
-		prefix+"electric_energy_list_duplex_joules_total", "Measured cumulative amount of electric power consumption list (duplex)", "", directionLabels, deviceInstance, "")
+		prefix+"electric_energy_list_duplex_joules_total", "Measured cumulative amount of electric power consumption list (duplex)", "", directionLabels, deviceInstance)
 	instantaneousCurrentListDuplex := buildMetricDescriptor(0xBC, "instantaneousCurrentListDuplex", "amperes", instantaneousReading,
-		prefix+"current_list_duplex_amperes", "Measured instantaneous current list (duplex)", "", channelPhaseLabels, deviceInstance, "")
+		prefix+"current_list_duplex_amperes", "Measured instantaneous current list (duplex)", "", channelPhaseLabels, deviceInstance)
 	instantaneousElectricPowerListDuplex := buildMetricDescriptor(0xBE, "instantaneousElectricPowerListDuplex", "watts", instantaneousReading,
-		prefix+"electric_power_list_duplex_watts", "Measured instantaneous power consumption list (duplex)", "", labels, deviceInstance, "")
+		prefix+"electric_power_list_duplex_watts", "Measured instantaneous power consumption list (duplex)", "", labels, deviceInstance)
 	instantaneousCurrent := buildMetricDescriptor(0xC7, "instantaneousCurrent", "amperes", instantaneousReading,
-		prefix+"current_amperes", "Measured instantaneous currents", "", phaseLabels, deviceInstance, "")
+		prefix+"current_amperes", "Measured instantaneous currents", "", phaseLabels, deviceInstance)
 	instantaneousVoltage := buildMetricDescriptor(0xC8, "instantaneousVoltage", "volts", instantaneousReading,
-		prefix+"voltage_volts", "Measured instantaneous voltages", "", voltageLabels, deviceInstance, "")
+		prefix+"voltage_volts", "Measured instantaneous voltages", "", voltageLabels, deviceInstance)
 	descs := []metricDescriptor{
 		instantaneousElectricPowerListSimplex, cumulativeElectricEnergyListSimplex,
 		masterRatedCapacity,
@@ -78,12 +77,12 @@ func NewPowerDistributionBoardMeteringCollector(
 		shortName := "measurementChannel" + channel
 		help := "Measurement channel " + channel
 		channelEnergy[i] = buildMetricDescriptor(epc, shortName, "joules", cumulativeReading,
-			prefix+"measurement_channel"+channel+"_joules_total", help, "", nil, deviceInstance, "")
+			prefix+"measurement_channel"+channel+"_joules_total", help, "", nil, deviceInstance)
 		channelCurrent[i] = buildMetricDescriptor(epc, shortName, "amperes", instantaneousReading,
-			prefix+"measurement_channel"+channel+"_amperes", help, "", phaseLabels, deviceInstance, "")
+			prefix+"measurement_channel"+channel+"_amperes", help, "", phaseLabels, deviceInstance)
 		descs = append(descs, channelEnergy[i], channelCurrent[i])
 	}
-	superClass := newSuperClassMetrics(classShortName, deviceInstance)
+	superClass := newSuperClassMetrics(deviceInstance)
 	descs = append(descs, superClass.descriptors()...)
 	return &PowerDistributionBoardMeteringCollector{
 		instanceCollector: newInstanceCollector(ctx, deviceInstance, descs, get,
